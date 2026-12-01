@@ -195,6 +195,7 @@ resources:
     form_required: false
     excel_required: false
     datatables_col_class: col-xxl
+    excel_row_height: 50
     max_chars: 350
     format_type:
       en: Free text
@@ -250,6 +251,8 @@ resources:
 
   datastore_primary_key: ["reference_number", "year"]
   datastore_indexes: ""
+  excel_field_width: 20
+  excel_data_width: 35
 
   default_preview_sort: year, reference_number
 
@@ -326,7 +329,7 @@ excel_edge_style:
 excel_example_style:
   PatternFill:
     patternType: solid
-    fgColor: FF33bbff
+    fgColor: FFDDD9C4
   Font:
     color: FF333333
 excel_header_style:
