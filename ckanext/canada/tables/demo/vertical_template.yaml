@@ -111,6 +111,7 @@ resources:
     obligation: Mandatory
     form_required: true
     excel_required: true
+    excel_full_text_choices: true
     datastore_type: text
     datatables_col_class: col-lg
     choices_file: ../choices/country.json
