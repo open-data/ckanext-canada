@@ -268,14 +268,6 @@ class CanadaCroissantProfile(CroissantProfile):
         non_live_frequencies = {"as_needed", "irregular", "not_planned", "unknown", ""}
         is_live = frequency not in non_live_frequencies
 
-        # consider as Live if all resources in the dataset are web_service/API
-        resources = dataset_dict.get("resources", [])
-        if resources and all(
-            (r.get("resource_type") or "").strip().lower() == "web_service"
-            for r in resources
-        ):
-            is_live = True
-
         g.remove((dataset_ref, CR.isLiveDataset, None))
         g.add((dataset_ref, CR.isLiveDataset, Literal(is_live, datatype=XSD.boolean)))
 
@@ -349,8 +341,8 @@ class CanadaCroissantProfile(CroissantProfile):
                 URIRef(resource_uri(resource)),
             )
 
-            res_type = (resource.get("resource_type") or "").strip().lower()
-            res_url = (resource.get("url") or "").strip()
+            res_type = resource.get("resource_type", "")
+            res_url = resource.get("url", "").strip()
 
             # Map name_translated to SCHEMA.name and SCHEMA.alternateName
             res_names = self._parse_dict(resource.get("name_translated"))
@@ -374,25 +366,28 @@ class CanadaCroissantProfile(CroissantProfile):
             if resource.get("character_set"):
                 g.add((res_ref, SCHEMA.encoding, Literal(resource["character_set"])))
 
-            # Map hash to CR.sha256 or CR.md5 (compute from URL if missing)
-            res_hash = (resource.get("hash") or "").strip()
-            if res_type == "web_service":
-                g.add((dataset_ref, CR.isLiveDataset, Literal(True)))
-                endpoint_hash = hashlib.sha256(res_url.encode("utf-8")).hexdigest()
-                g.remove((res_ref, CR.sha256, None))
-                g.add((res_ref, CR.sha256, Literal(endpoint_hash)))
-            else:
-                g.remove((res_ref, CR.sha256, None))
+            # Map hash to CR.sha256 or CR.md5
+            res_hash = resource.get("hash")
+            if res_hash:
+                g.remove((res_ref, SCHEMA.sha256, None))
                 g.remove((res_ref, CR.md5, None))
                 if len(res_hash) == 64:
-                    g.add((res_ref, CR.sha256, Literal(res_hash)))
+                    g.add((res_ref, SCHEMA.sha256, Literal(res_hash)))
                 elif len(res_hash) == 32:
                     g.add((res_ref, CR.md5, Literal(res_hash)))
+            else:
+                # if no hash is provided, assume that resource is maintained at the endpoint
+                g.add((dataset_ref, CR.isLiveDataset, Literal(True)))
 
             # Map language to SCHEMA.inLanguage
             g.remove((res_ref, SCHEMA.inLanguage, None))
             for lang_code in resource.get("language") or []:
                 g.add((res_ref, SCHEMA.inLanguage, Literal(lang_code)))
+
+            # Map resource_type to SCHEMA.genre
+            if res_type:
+                g.remove((res_ref, SCHEMA.genre, None))
+                g.add((res_ref, SCHEMA.genre, Literal(res_type)))
 
         # Map version to SCHEMA.version
         version = str(
