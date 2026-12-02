@@ -2226,13 +2226,16 @@ body tbody.recombinant-data-dictionary-suffix-ref td{
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
-  align-items: flex-start !important;
+  align-items: center !important;
 }
 
 .canada-demo-card .card-img-top{
   width: 40% !important;
   max-width: 40% !important;
   min-width: 40% !important;
+  margin: 10px !important;
+  border: 2px solid #333333 !important;
+  border-radius: 4px !important;
 }
 
 .canada-demo-card .card-body{
