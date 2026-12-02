@@ -1,11 +1,12 @@
 import ast
+import hashlib
 import json
-from rdflib import Literal, Namespace, URIRef, BNode
+from rdflib import Literal, Namespace, RDF, URIRef, BNode
 from rdflib.namespace import DCTERMS as DCT, RDF, XSD
 from ckan.plugins.toolkit import config
 from ckanext.dcat.profiles.croissant import CroissantProfile, JSONLD_CONTEXT, CleanedURIRef
 from ckanext.dcat.utils import resource_uri
-from ckanext.scheming.helpers import scheming_get_preset
+
 
 JSONLD_CONTEXT["name"] = {"@container": "@language"}
 JSONLD_CONTEXT["description"] = {"@container": "@language"}
@@ -266,6 +267,14 @@ class CanadaCroissantProfile(CroissantProfile):
         non_live_frequencies = {"as_needed", "irregular", "not_planned", "unknown", ""}
         is_live = frequency not in non_live_frequencies
 
+        # consider as Live if all resources in the dataset are web_service/API
+        resources = dataset_dict.get("resources", [])
+        if resources and all(
+            (r.get("resource_type") or "").strip().lower() == "web_service"
+            for r in resources
+        ):
+            is_live = True
+
         g.remove((dataset_ref, CR.isLiveDataset, None))
         g.add((dataset_ref, CR.isLiveDataset, Literal(is_live, datatype=XSD.boolean)))
 
@@ -331,11 +340,18 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map Resources as SCHEMA.distribution
         file_objects = {str(s): s for s in g.subjects(RDF.type, CR.FileObject)}
+
         for resource in dataset_dict.get("resources", []):
             res_id = resource.get("id", "")
-            res_ref = next((uri for s, uri in file_objects.items() if s.endswith(res_id)), URIRef(resource_uri(resource)))
+            res_ref = next(
+                (uri for s, uri in file_objects.items() if s.endswith(res_id)),
+                URIRef(resource_uri(resource)),
+            )
 
-            # Map name_transalted to SCHEMA.name and SCHEMA.alternateName
+            res_type = (resource.get("resource_type") or "").strip().lower()
+            res_url = (resource.get("url") or "").strip()
+
+            # Map name_translated to SCHEMA.name and SCHEMA.alternateName
             res_names = self._parse_dict(resource.get("name_translated"))
             res_en_name = res_names.get("en") or res_names.get("en-t-fr")
             res_fr_name = res_names.get("fr") or res_names.get("fr-t-en")
@@ -347,9 +363,8 @@ class CanadaCroissantProfile(CroissantProfile):
                 g.remove((res_ref, SCHEMA.alternateName, None))
                 g.add((res_ref, SCHEMA.alternateName, Literal(res_fr_name, lang="fr")))
 
-            # Map download url to SCHEMA.encodingFormat
+            # Map mimetype to SCHEMA.encodingFormat
             mimetype = (resource.get("mimetype") or "application/octet-stream").strip()
-
             g.remove((res_ref, SCHEMA.encodingFormat, None))
             g.add((res_ref, SCHEMA.encodingFormat, Literal(mimetype)))
 
@@ -357,9 +372,14 @@ class CanadaCroissantProfile(CroissantProfile):
             if resource.get("character_set"):
                 g.add((res_ref, SCHEMA.encoding, Literal(resource["character_set"])))
 
-            # Map hash to CR.sha256 or CR.md5
+            # Map hash to CR.sha256 or CR.md5 (compute from URL if missing)
             res_hash = (resource.get("hash") or "").strip()
-            if res_hash:
+            if res_type == "web_service":
+                g.add((dataset_ref, CR.isLiveDataset, Literal(True)))
+                endpoint_hash = hashlib.sha256(res_url.encode("utf-8")).hexdigest()
+                g.remove((res_ref, CR.sha256, None))
+                g.add((res_ref, CR.sha256, Literal(endpoint_hash)))
+            else:
                 g.remove((res_ref, CR.sha256, None))
                 g.remove((res_ref, CR.md5, None))
                 if len(res_hash) == 64:
@@ -371,6 +391,29 @@ class CanadaCroissantProfile(CroissantProfile):
             g.remove((res_ref, SCHEMA.inLanguage, None))
             for lang_code in resource.get("language") or []:
                 g.add((res_ref, SCHEMA.inLanguage, Literal(lang_code)))
+
+        # Map version to SCHEMA.version
+        version = str(
+            dataset_dict.get("version")
+            or "1.0.0"
+        ).strip()
+        g.remove((dataset_ref, SCHEMA.version, None))
+        g.add((dataset_ref, SCHEMA.version, Literal(version)))
+
+        # Generate citation and map to CR.citeAs
+        pub_year = (dataset_dict.get("date_published") or "")[:4]
+        parts = [
+            org_pub["en"],
+            f"({pub_year})" if pub_year else "",
+            dataset_dict.get("title", ""),
+            config.get("ckan.site_title", ""),
+            str(self.g.value(dataset_ref, SCHEMA.url) or ""),
+        ]
+        cite_as = ". ".join(p for p in parts if p)
+
+        if cite_as:
+            g.remove((dataset_ref, CR.citeAs, None))
+            g.add((dataset_ref, CR.citeAs, Literal(cite_as)))
 
     def _add_contact(self, g, dataset_ref, data_dict, fallback=None):
         parsed = self._parse_dict(data_dict)
