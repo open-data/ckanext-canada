@@ -252,8 +252,8 @@ resources:
 
   datastore_primary_key: ["reference_number", "year"]
   datastore_indexes: ""
-  excel_field_width: 20
-  excel_data_width: 35
+  excel_field_width: 35
+  excel_data_width: 65
 
   default_preview_sort: year, reference_number
 
