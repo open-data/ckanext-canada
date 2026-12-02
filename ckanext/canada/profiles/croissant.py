@@ -5,7 +5,7 @@ from rdflib.namespace import DCTERMS as DCT, RDF, XSD
 from ckan.plugins.toolkit import config
 from ckanext.dcat.profiles.croissant import CroissantProfile, JSONLD_CONTEXT, CleanedURIRef
 from ckanext.dcat.utils import resource_uri
-from bs4 import BeautifulSoup
+from ckanext.scheming.helpers import scheming_get_preset
 
 JSONLD_CONTEXT["name"] = {"@container": "@language"}
 JSONLD_CONTEXT["description"] = {"@container": "@language"}
@@ -14,24 +14,6 @@ JSONLD_CONTEXT["equivalentProperty"] = "cr:equivalentProperty"
 
 SCHEMA = Namespace("https://schema.org/")
 CR = Namespace("http://mlcommons.org/croissant/")
-
-MIME_MAP = {
-    "CSV": "text/csv",
-    "JSON": "application/json",
-    "JSONL": "application/jsonl",
-    "XML": "application/xml",
-    "HTML": "text/html",
-    "PDF": "application/pdf",
-    "TXT": "text/plain",
-    "TSV": "text/tab-separated-values",
-    "ZIP": "application/zip",
-    "GZ": "application/gzip",
-    "TAR": "application/x-tar",
-    "PARQUET": "application/vnd.apache.parquet",
-    "XLS": "application/vnd.ms-excel",
-    "XLSX": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "GEOJSON": "application/geo+json",
-}
 
 
 class CanadaCroissantProfile(CroissantProfile):
@@ -55,7 +37,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
     def _normalize_croissant_jsonld(self, node):
         """
-         - unwraps non-language-tagged @value/@type literals into clean strings
+         - unwraps non-language-tagged @value/@type literals into strings
          - preserves @language tags on properties like issueNumber/keywords
          """
         if isinstance(node, dict):
@@ -85,17 +67,12 @@ class CanadaCroissantProfile(CroissantProfile):
                     continue
         return {}
 
-    def _clean_text(self, text):
-        if not text or not isinstance(text, str):
-            return ""
-        return BeautifulSoup(text, "html.parser").get_text().strip()
-
-    def _add_bilingual_triples(self, g, subject, predicate, value, fallback="", replace=True):
+    def _add_bilingual_triples(self, g, subject, predicate, value, replace=True):
         """Emits separate @en and @fr RDF literals for a bilingual string or list field."""
         parsed = self._parse_dict(value) if value else {}
         
         values_by_lang = {
-            "en": parsed.get("en") or parsed.get("en-t-fr") or fallback,
+            "en": parsed.get("en") or parsed.get("en-t-fr"),
             "fr": parsed.get("fr") or parsed.get("fr-t-en"),
         }
 
@@ -103,8 +80,7 @@ class CanadaCroissantProfile(CroissantProfile):
         for lang, raw in values_by_lang.items():
             items = raw if isinstance(raw, list) else [raw]
             for item in items:
-                if cleaned := self._clean_text(item):
-                    triples.append((subject, predicate, Literal(cleaned, lang=lang)))
+                triples.append((subject, predicate, Literal(item, lang=lang)))
 
         if not triples:
             return
@@ -128,14 +104,12 @@ class CanadaCroissantProfile(CroissantProfile):
         self._add_bilingual_triples(
             g, dataset_ref, SCHEMA.name,
             dataset_dict.get("title_translated"),
-            fallback=dataset_dict.get("title"),
         )
 
         # Map notes_translated to SCHEMA.description (required)
         self._add_bilingual_triples(
             g, dataset_ref, SCHEMA.description,
             dataset_dict.get("notes_translated"),
-            fallback=dataset_dict.get("notes"),
         )
 
         # Map additional_notes to SCHEMA.disambiguatingDescription (optional)
@@ -157,7 +131,7 @@ class CanadaCroissantProfile(CroissantProfile):
         # Map organization to SCHEMA.publisher (optional)
         org = dataset_dict.get("organization") or {}
         org_id = org.get("id")
-        org_title = self._clean_text(org.get("title"))
+        org_title = org.get("title")
 
         if org_title and " | " in org_title:
             org_en, _, org_fr = org_title.partition(" | ")
@@ -170,9 +144,9 @@ class CanadaCroissantProfile(CroissantProfile):
             g.remove((dataset_ref, SCHEMA.publisher, None))
             pub_node = CleanedURIRef(org_id) if org_id else BNode()
             g.add((pub_node, RDF.type, SCHEMA.Organization))
-            self._add_bilingual_triples(g, pub_node, SCHEMA.name, org_pub, fallback=org_title)
+            self._add_bilingual_triples(g, pub_node, SCHEMA.name, org_pub)
 
-            email = self._clean_text(dataset_dict.get("maintainer_email") or dataset_dict.get("author_email"))
+            email = dataset_dict.get("maintainer_email") or dataset_dict.get("author_email")
             if email:
                 g.remove((pub_node, SCHEMA.email, None))
                 g.add((pub_node, SCHEMA.email, Literal(email)))
@@ -192,7 +166,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
         creators = dataset_dict.get("creator")
         if isinstance(creators, str) and creators.strip():
-            for person in [self._clean_text(c) for c in creators.split(",") if self._clean_text(c)]:
+            for person in [c for c in creators.split(",") if c]:
                 p_node = BNode()
                 g.add((p_node, RDF.type, SCHEMA.Person))
                 g.add((p_node, SCHEMA.name, Literal(person, lang="en")))
@@ -202,100 +176,29 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map contributor to SCHEMA.contributor (optional)
         contrib_dict = self._parse_dict(dataset_dict.get("contributor"))
-        if any(self._clean_text(contrib_dict.get(lang)) for lang in ("en", "fr")):
+        if contrib_dict and any(contrib_dict.get(lang) for lang in ("en", "fr")):
             c_node = BNode()
             g.add((c_node, RDF.type, SCHEMA.Organization))
             self._add_bilingual_triples(g, c_node, SCHEMA.name, contrib_dict, replace=False)
             g.add((dataset_ref, SCHEMA.contributor, c_node))
 
         # Map credit to SCHEMA.contributor (optional)
-        for credit_item in dataset_dict.get("credit") or []:
+        credits = dataset_dict.get("credit") or []
+        if isinstance(credits, str):
+            credits = json.loads(credits) if credits.strip().startswith("[") else [credits]
+        elif isinstance(credits, dict):
+            credits = [credits]
+
+        for credit_item in credits:
             credit_val = credit_item.get("credit_name") if isinstance(credit_item, dict) else credit_item
             credit_dict = self._parse_dict(credit_val)
-            if any(self._clean_text(v) for v in credit_dict.values()):
+            if credit_dict and any(isinstance(v, str) and v.strip() for v in credit_dict.values()):
                 cr_node = BNode()
                 g.add((cr_node, RDF.type, SCHEMA.Organization))
                 self._add_bilingual_triples(g, cr_node, SCHEMA.name, credit_dict)
                 g.add((dataset_ref, SCHEMA.contributor, cr_node))
 
         # Map maintainer_contact_form or contact_information to SCHEMA.ContactPoint
-        def _add_contact(self, g, dataset_ref, data_dict, fallback=None):
-            parsed = self._parse_dict(data_dict)
-            en = v if isinstance(v := parsed.get("en"), dict) else {}
-            fr = v if isinstance(v := parsed.get("fr"), dict) else {}
-
-            fb = self._parse_dict(fallback)
-            fb_en = self._clean_text(fb.get("en"))
-            fb_fr = self._clean_text(fb.get("fr"))
-
-            if not (en or fr or fb_en or fb_fr):
-                return
-
-            cp_node = BNode()
-            g.add((cp_node, RDF.type, SCHEMA.ContactPoint))
-
-            name_en = self._clean_text(en.get("organization_name"))
-            name_fr = self._clean_text(fr.get("organization_name"))
-            if name_en:
-                g.add((cp_node, SCHEMA.name, Literal(name_en, lang="en")))
-            if name_fr:
-                g.add((cp_node, SCHEMA.name, Literal(name_fr, lang="fr")))
-
-            direct_map = (
-                ("phone", SCHEMA.telephone),
-                ("electronic_mail_address", SCHEMA.email),
-                ("role", SCHEMA.contactType),
-            )
-
-            for key, pred in direct_map:
-                val_en = en.get(key)
-                val_fr = fr.get(key)
-                if val_en and val_en == val_fr:
-                    g.add((cp_node, pred, Literal(val_en)))
-                else:
-                    if val_en:
-                        g.add((cp_node, pred, Literal(val_en, lang="en")))
-                    if val_fr:
-                        g.add((cp_node, pred, Literal(val_fr, lang="fr")))
-
-            url_en = en.get("contact_form") or fb_en
-            url_fr = fr.get("contact_form") or fb_fr
-            if url_en and url_en == url_fr:
-                g.add((cp_node, SCHEMA.url, Literal(url_en)))
-            else:
-                if url_en:
-                    g.add((cp_node, SCHEMA.url, Literal(url_en, lang="en")))
-                if url_fr:
-                    g.add((cp_node, SCHEMA.url, Literal(url_fr, lang="fr")))
-
-            address_map = (
-                ("address", SCHEMA.streetAddress),
-                ("delivery_point", SCHEMA.streetAddress),
-                ("city", SCHEMA.addressLocality),
-                ("administrative_area", SCHEMA.addressRegion),
-                ("postal_code", SCHEMA.postalCode),
-                ("country", SCHEMA.addressCountry),
-            )
-
-            addr_node = None
-            for key, pred in address_map:
-                val_en = self._clean_text(en.get(key))
-                val_fr = self._clean_text(fr.get(key))
-                if val_en or val_fr:
-                    if addr_node is None:
-                        addr_node = BNode()
-                        g.add((addr_node, RDF.type, SCHEMA.PostalAddress))
-                        g.add((cp_node, SCHEMA.address, addr_node))
-                    if val_en and val_en == val_fr:
-                        g.add((addr_node, pred, Literal(val_en)))
-                    else:
-                        if val_en:
-                            g.add((addr_node, pred, Literal(val_en, lang="en")))
-                        if val_fr:
-                            g.add((addr_node, pred, Literal(val_fr, lang="fr")))
-
-            g.add((dataset_ref, SCHEMA.contactPoint, cp_node))
-
         for old_cp in list(g.objects(dataset_ref, SCHEMA.contactPoint)):
             for old_addr in list(g.objects(old_cp, SCHEMA.address)):
                 g.remove((old_addr, None, None))
@@ -304,8 +207,8 @@ class CanadaCroissantProfile(CroissantProfile):
 
         contact_information = self._parse_dict(dataset_dict.get("contact_information"))
         maintainer_contact_form = self._parse_dict(dataset_dict.get("maintainer_contact_form"))
-        _add_contact(
-            self, g, dataset_ref,
+        self._add_contact(
+            g, dataset_ref,
             contact_information,
             fallback=maintainer_contact_form,
         )
@@ -313,8 +216,8 @@ class CanadaCroissantProfile(CroissantProfile):
         # Map distributor to SCHEMA.ContactPoint
         distributor = self._parse_dict(dataset_dict.get("distributor"))
         if distributor and distributor != contact_information:
-            _add_contact(
-                self, g, dataset_ref,
+            self._add_contact(
+                g, dataset_ref,
                 distributor,
             )
 
@@ -394,7 +297,7 @@ class CanadaCroissantProfile(CroissantProfile):
         series_name = self._parse_dict(dataset_dict.get("data_series_name"))
         series_id = self._parse_dict(dataset_dict.get("data_series_issue_identification"))
         if series_name or series_id:
-            series_node = URIRef(f"{dataset_ref}#series")
+            series_node = BNode()
             g.add((series_node, RDF.type, SCHEMA.CreativeWorkSeries))
             if series_name:
                 self._add_bilingual_triples(g, series_node, SCHEMA.name, series_name)
@@ -445,24 +348,103 @@ class CanadaCroissantProfile(CroissantProfile):
                 g.add((res_ref, SCHEMA.alternateName, Literal(res_fr_name, lang="fr")))
 
             # Map download url to SCHEMA.encodingFormat
-            res_url = (resource.get("url") or "").lower()
-            raw_fmt = (resource.get("format") or "").upper()
-            if res_url.endswith(".zip"):
-                g.remove((res_ref, SCHEMA.encodingFormat, None))
-                g.add((res_ref, SCHEMA.encodingFormat, Literal("application/zip")))
-            elif raw_fmt in MIME_MAP:
-                g.remove((res_ref, SCHEMA.encodingFormat, None))
-                g.add((res_ref, SCHEMA.encodingFormat, Literal(MIME_MAP[raw_fmt])))
+            mimetype = (resource.get("mimetype") or "application/octet-stream").strip()
+
+            g.remove((res_ref, SCHEMA.encodingFormat, None))
+            g.add((res_ref, SCHEMA.encodingFormat, Literal(mimetype)))
 
             # Map character_set to SCHEMA.encoding
             if resource.get("character_set"):
                 g.add((res_ref, SCHEMA.encoding, Literal(resource["character_set"])))
 
-            # Map hash to SCHEMA.sha256
-            if resource.get("hash"):
-                g.add((res_ref, SCHEMA.sha256, Literal(resource["hash"])))
+            # Map hash to CR.sha256 or CR.md5
+            res_hash = (resource.get("hash") or "").strip()
+            if res_hash:
+                g.remove((res_ref, CR.sha256, None))
+                g.remove((res_ref, CR.md5, None))
+                if len(res_hash) == 64:
+                    g.add((res_ref, CR.sha256, Literal(res_hash)))
+                elif len(res_hash) == 32:
+                    g.add((res_ref, CR.md5, Literal(res_hash)))
 
             # Map language to SCHEMA.inLanguage
             g.remove((res_ref, SCHEMA.inLanguage, None))
             for lang_code in resource.get("language") or []:
                 g.add((res_ref, SCHEMA.inLanguage, Literal(lang_code)))
+
+    def _add_contact(self, g, dataset_ref, data_dict, fallback=None):
+        parsed = self._parse_dict(data_dict)
+        en = v if isinstance(v := parsed.get("en"), dict) else {}
+        fr = v if isinstance(v := parsed.get("fr"), dict) else {}
+
+        fb = self._parse_dict(fallback)
+        fb_en = fb.get("en")
+        fb_fr = fb.get("fr")
+
+        if not (en or fr or fb_en or fb_fr):
+            return
+
+        cp_node = BNode()
+        g.add((cp_node, RDF.type, SCHEMA.ContactPoint))
+
+        name_en = en.get("organization_name")
+        name_fr = fr.get("organization_name")
+        if name_en:
+            g.add((cp_node, SCHEMA.name, Literal(name_en, lang="en")))
+        if name_fr:
+            g.add((cp_node, SCHEMA.name, Literal(name_fr, lang="fr")))
+
+        direct_map = (
+            ("phone", SCHEMA.telephone),
+            ("electronic_mail_address", SCHEMA.email),
+            ("role", SCHEMA.contactType),
+        )
+
+        for key, pred in direct_map:
+            val_en = en.get(key)
+            val_fr = fr.get(key)
+            if val_en and val_en == val_fr:
+                g.add((cp_node, pred, Literal(val_en)))
+            else:
+                if val_en:
+                    g.add((cp_node, pred, Literal(val_en, lang="en")))
+                if val_fr:
+                    g.add((cp_node, pred, Literal(val_fr, lang="fr")))
+
+        url_en = en.get("contact_form") or fb_en
+        url_fr = fr.get("contact_form") or fb_fr
+        if url_en and url_en == url_fr:
+            g.add((cp_node, SCHEMA.url, Literal(url_en)))
+        else:
+            if url_en:
+                g.add((cp_node, SCHEMA.url, Literal(url_en, lang="en")))
+            if url_fr:
+                g.add((cp_node, SCHEMA.url, Literal(url_fr, lang="fr")))
+
+        address_map = (
+            ("address", SCHEMA.streetAddress),
+            ("delivery_point", SCHEMA.streetAddress),
+            ("city", SCHEMA.addressLocality),
+            ("administrative_area", SCHEMA.addressRegion),
+            ("postal_code", SCHEMA.postalCode),
+            ("country", SCHEMA.addressCountry),
+        )
+
+        addr_node = None
+        for key, pred in address_map:
+            val_en = en.get(key)
+            val_fr = fr.get(key)
+            if val_en or val_fr:
+                if addr_node is None:
+                    addr_node = BNode()
+                    g.add((addr_node, RDF.type, SCHEMA.PostalAddress))
+                    g.add((cp_node, SCHEMA.address, addr_node))
+                if val_en and val_en == val_fr:
+                    g.add((addr_node, pred, Literal(val_en)))
+                else:
+                    if val_en:
+                        g.add((addr_node, pred, Literal(val_en, lang="en")))
+                    if val_fr:
+                        g.add((addr_node, pred, Literal(val_fr, lang="fr")))
+
+        g.add((dataset_ref, SCHEMA.contactPoint, cp_node))
