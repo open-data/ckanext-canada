@@ -1,7 +1,6 @@
 import ast
-import hashlib
 import json
-from rdflib import Literal, Namespace, RDF, URIRef, BNode
+from rdflib import Literal, Namespace, URIRef, BNode
 from rdflib.namespace import DCTERMS as DCT, RDF, XSD
 from ckan.plugins.toolkit import config
 from ckanext.dcat.profiles.croissant import CroissantProfile, JSONLD_CONTEXT, CleanedURIRef
@@ -80,9 +79,12 @@ class CanadaCroissantProfile(CroissantProfile):
 
         triples = []
         for lang, raw in values_by_lang.items():
+            if not raw:
+                continue
             items = raw if isinstance(raw, list) else [raw]
             for item in items:
-                triples.append((subject, predicate, Literal(item, lang=lang)))
+                if isinstance(item, str) and item.strip():
+                    triples.append((subject, predicate, Literal(item.strip(), lang=lang)))
 
         if not triples:
             return
@@ -377,7 +379,9 @@ class CanadaCroissantProfile(CroissantProfile):
                     g.add((res_ref, CR.md5, Literal(res_hash)))
             else:
                 # if no hash is provided, assume that resource is maintained at the endpoint
-                g.add((dataset_ref, CR.isLiveDataset, Literal(True)))
+                g.remove((dataset_ref, CR.isLiveDataset, None))
+                g.add((dataset_ref, CR.isLiveDataset, Literal(True, datatype=XSD.boolean)))
+
 
             # Map language to SCHEMA.inLanguage
             g.remove((res_ref, SCHEMA.inLanguage, None))
@@ -400,7 +404,7 @@ class CanadaCroissantProfile(CroissantProfile):
         # Generate citation and map to CR.citeAs
         pub_year = (dataset_dict.get("date_published") or "")[:4]
         parts = [
-            org_pub["en"],
+            org_pub.get("en", ""),
             f"({pub_year})" if pub_year else "",
             dataset_dict.get("title", ""),
             config.get("ckan.site_title", ""),
@@ -492,7 +496,7 @@ class CanadaCroissantProfile(CroissantProfile):
     def _get_format_mimetype_map(self, format):
         """Map format to mimetype using canada_resource_format preset."""
         if not format:
-            return
+            return ""
 
         preset = scheming_get_preset("canada_resource_format")
         choices = preset.get("choices", [])
