@@ -6,6 +6,7 @@ from rdflib.namespace import DCTERMS as DCT, RDF, XSD
 from ckan.plugins.toolkit import config
 from ckanext.dcat.profiles.croissant import CroissantProfile, JSONLD_CONTEXT, CleanedURIRef
 from ckanext.dcat.utils import resource_uri
+from ckanext.scheming.helpers import scheming_get_preset
 
 
 JSONLD_CONTEXT["name"] = {"@container": "@language"}
@@ -364,7 +365,8 @@ class CanadaCroissantProfile(CroissantProfile):
                 g.add((res_ref, SCHEMA.alternateName, Literal(res_fr_name, lang="fr")))
 
             # Map mimetype to SCHEMA.encodingFormat
-            mimetype = (resource.get("mimetype") or "application/octet-stream").strip()
+            res_format = resource.get("format", "").strip().upper()
+            mimetype = resource.get("mimetype") or self._get_format_mimetype_map(res_format) or "application/octet-stream"
             g.remove((res_ref, SCHEMA.encodingFormat, None))
             g.add((res_ref, SCHEMA.encodingFormat, Literal(mimetype)))
 
@@ -491,3 +493,18 @@ class CanadaCroissantProfile(CroissantProfile):
                         g.add((addr_node, pred, Literal(val_fr, lang="fr")))
 
         g.add((dataset_ref, SCHEMA.contactPoint, cp_node))
+
+    def _get_format_mimetype_map(self, format):
+        """Map format to mimetype using canada_resource_format preset."""
+        if not format:
+            return
+
+        preset = scheming_get_preset("canada_resource_format")
+        choices = preset.get("choices", [])
+        mapping = {}
+        for choice in choices:
+            val = (choice.get("value") or "").strip().upper()
+            mime = (choice.get("mimetype") or "").strip()
+            if val and mime:
+                mapping[val] = mime
+        return mapping.get(format, "")
