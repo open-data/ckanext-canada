@@ -185,6 +185,57 @@ resources:
   default_preview_sort: reference_number
 
   triggers:
+  # NOTE: always has to come first, psql executes triggers in alphabetical order
+  - 000__demo_revisions__revise_trigger: |
+      DECLARE
+        revisions_table text;
+        revision_number int;
+      BEGIN
+        revisions_table := TG_TABLE_NAME || '__revisions';
+
+        -- only revise on updates w/ changes, excluding _full_text
+        IF TG_OP = 'UPDATE' AND
+          (to_jsonb(OLD) - ARRAY['_full_text'])
+          IS DISTINCT FROM
+          (to_jsonb(NEW) - ARRAY['_full_text'])
+        THEN
+          -- generate next revision num
+          EXECUTE format(
+              'SELECT COALESCE(MAX(revision_number), 0) + 1
+                FROM %I
+                WHERE original_open_canada_id = $1',
+              revisions_table
+          )
+          INTO revision_number
+          USING OLD._id;
+
+          -- insert old values into a new revision
+          EXECUTE format(
+              'INSERT INTO %I (
+                original_open_canada_id,
+                revision_number,
+                reference_number,
+                value,
+                description,
+                original_record_created,
+                original_record_modified,
+                original_user_modified
+              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+              revisions_table
+            )
+            USING
+              OLD._id,
+              revision_number,
+              OLD.reference_number,
+              OLD.value,
+              OLD.description,
+              OLD.record_created,
+              OLD.record_modified,
+              OLD.user_modified;
+        END IF;
+
+        RETURN NEW;
+      END;
   - demo_revisions_trigger: &trigger__demo_revisions_trigger |
       DECLARE
         errors text[][] := '{{}}';
@@ -234,6 +285,7 @@ resources:
     reference_number_error: Comma is not allowed in Reference Number field
     max_length_error: This field has a maximum length of {} characters.
     negative_number_error: This value must not be negative
+    revisions_table_error: Revisions table %s does not exist
 
   examples:
     record:
@@ -247,6 +299,8 @@ resources:
 - title: Revisions
   resource_name: demo_revisions__revisions
 
+  revision_table: true
+
   edit_using__id: false  # revisions don't get edited by _id
   create_form: true
   edit_form: true
@@ -256,13 +310,26 @@ resources:
   # Dev: original record _id
   - datastore_id: original_open_canada_id
     label:
-      en: open_canada_id
-      fr: open_canada_id
+      en: Original open_canada_id
+      fr: Original open_canada_id
     description:
       en: >
-        Unique record identifier on open.canada.ca
+        Original unique record identifier on open.canada.ca
       fr: >
-        Identifiant unique de l’enregistrement du open.canada.ca
+        Identifiant unique de l’enregistrement d’origine du open.canada.ca
+    obligation: Mandatory
+    datastore_type: int
+
+  # Dev: revision_number pk
+  - datastore_id: revision_number
+    label:
+      en: Revision Number
+      fr: Numéro de révision
+    description:
+      en: >
+        The revision number for the original record
+      fr: >
+        Numéro de révision du dossier d’origine
     obligation: Mandatory
     datastore_type: int
 
@@ -273,8 +340,8 @@ resources:
   # Dev: original record_created
   - datastore_id: original_record_created
     label:
-      en: Record Creation Time
-      fr: Heure de la création du dossier
+      en: Original Record Creation Time
+      fr: Heure de la création du dossier d’origine
     import_template_include: false
     visible_to_public: false
     datastore_type: timestamp
@@ -283,8 +350,8 @@ resources:
   # Dev: original record_modified
   - datastore_id: original_record_modified
     label:
-      en: Last Record Modification Time
-      fr: Heure de la dernière modification au dossier
+      en: Original Last Record Modification Time
+      fr: Heure de la dernière modification au dossier d’origine
     import_template_include: false
     visible_to_public: false
     datastore_type: timestamp
@@ -293,8 +360,8 @@ resources:
   # Dev: original user_modified
   - datastore_id: original_user_modified
     label:
-      en: User Last Modified Record
-      fr: Dernier enregistrement modifié par l'utilisateur
+      en: Original User Last Modified Record
+      fr: Dernier enregistrement modifié par l'utilisateur d’origine
     import_template_include: false
     visible_to_public: false
     datastore_type: text
@@ -305,8 +372,7 @@ resources:
   - *field__user_modified
   - *field__owner_org
 
-  # use the default _id sequence from CKAN
-  datastore_primary_key: []
+  datastore_primary_key: ["original_open_canada_id", "revision_number"]
   datastore_indexes: ""
 
   default_preview_sort: reference_number
