@@ -342,9 +342,7 @@ class CanadaCroissantProfile(CroissantProfile):
                 (uri for s, uri in file_objects.items() if s.endswith(res_id)),
                 URIRef(resource_uri(resource)),
             )
-
             res_type = resource.get("resource_type", "")
-            res_url = resource.get("url", "").strip()
 
             # Map name_translated to SCHEMA.name and SCHEMA.alternateName
             res_names = self._parse_dict(resource.get("name_translated"))
