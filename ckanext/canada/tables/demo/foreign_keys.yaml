@@ -6,26 +6,6 @@ title: Demo Foreign Keys Dataset Type
 shortname: Demo Foreign Keys Dataset Type
 notes: Demo Foreign Keys Dataset Type
 
-# open_canada_id generation rule:
-#
-#   Assign unique _id across *all* records and so that (_id % 97) == 61
-#   These _id values are exported as open_canada_id in the combined csv dataset
-#
-#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
-#   typos (Mod 97 is also used for international bank account check digits)
-#
-#   61 chosen only because "Foreign Keys", F ≈ 6, K ≈ 1.
-#   open_canada_id values for other record types use values
-#   different than 61 so that open_canada_ids are unique across all record types
-#
-#   Use check digits from 03-99 because numbers ending in 00 look approximate,
-#   i.e. for all open_canada_id values (_id % 100) > 2
-#
-# the foreign constraints work best without it
-#
-# datastore_create_sequence: demo_foreign_keys_seq
-# sequence_modulo_offset: 61
-
 template_version: 3
 
 portal_type: dataset
@@ -36,6 +16,26 @@ resources:
   resource_name: demo_foreign_keys_parent
 
   published_resource_id: 1473887f-338c-22ec-8715-ecb48c67d17e
+
+  # open_canada_id generation rule:
+  #
+  #   Assign unique _id across *all* records and so that (_id % 97) == 61
+  #   These _id values are exported as open_canada_id in the combined csv dataset
+  #
+  #   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+  #   typos (Mod 97 is also used for international bank account check digits)
+  #
+  #   61 chosen only because "Foreign Keys", F ≈ 6, K ≈ 1.
+  #   open_canada_id values for other record types use values
+  #   different than 61 so that open_canada_ids are unique across all record types
+  #
+  #   Use check digits from 03-99 because numbers ending in 00 look approximate,
+  #   i.e. for all open_canada_id values (_id % 100) > 2
+  #
+  # the foreign constraints work best without it
+  #
+  datastore_create_sequence: demo_foreign_keys_seq
+  sequence_modulo_offset: 61
 
   edit_using__id: false  # the foreign constraints work best without it
   create_form: true
@@ -181,6 +181,7 @@ resources:
       DECLARE
         errors text[][] := '{{}}';
         crval RECORD;
+        importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
       BEGIN
         -- NOTE: always require primary keys
         errors := errors || required_error(NEW.reference_number, 'reference_number');
@@ -199,7 +200,15 @@ resources:
         NEW.description := trim_lead_trailing(NEW.description);
         errors := errors || max_char_error(NEW.description, 350, 'description');
 
+        IF TG_OP = 'UPDATE' THEN
+          errors := errors || required_error(NEW._id, '_id');
+        END IF;
+
         IF errors = '{{}}' THEN
+          IF NOT importing AND TG_OP = 'INSERT' THEN
+            NEW._id := nextval({sequence_name}) * 100 + 99;
+            NEW._id := NEW._id - (NEW._id - {sequence_modulo_offset}) % 97;
+          END IF;
           RETURN NEW;
         END IF;
         RAISE EXCEPTION E'TAB-DELIMITED\t%', array_to_string(errors, E'\t');
@@ -397,6 +406,10 @@ resources:
         END IF;
 
         IF errors = '{{}}' THEN
+          IF NOT importing AND TG_OP = 'INSERT' THEN
+            NEW._id := nextval({sequence_name}) * 100 + 99;
+            NEW._id := NEW._id - (NEW._id - {sequence_modulo_offset}) % 97;
+          END IF;
           RETURN NEW;
         END IF;
         RAISE EXCEPTION E'TAB-DELIMITED\t%', array_to_string(errors, E'\t');
