@@ -2,11 +2,15 @@ import ast
 import json
 from rdflib import Literal, Namespace, URIRef, BNode
 from rdflib.namespace import DCTERMS as DCT, RDF, XSD
-from ckan.plugins.toolkit import config
-from ckanext.dcat.profiles.croissant import CroissantProfile, JSONLD_CONTEXT, CleanedURIRef
+from ckan.plugins.toolkit import asbool, config, get_action
+from ckanext.dcat.profiles.croissant import (
+    CROISSANT_FIELD_TYPES as BASE_FIELD_TYPES,
+    CleanedURIRef,
+    CroissantProfile,
+    JSONLD_CONTEXT,
+)
 from ckanext.dcat.utils import resource_uri
 from ckanext.scheming.helpers import scheming_get_preset
-
 
 JSONLD_CONTEXT["name"] = {"@container": "@language"}
 JSONLD_CONTEXT["description"] = {"@container": "@language"}
@@ -16,9 +20,39 @@ JSONLD_CONTEXT["equivalentProperty"] = "cr:equivalentProperty"
 SCHEMA = Namespace("https://schema.org/")
 CR = Namespace("http://mlcommons.org/croissant/")
 
+CROISSANT_FIELD_TYPES = {
+    **BASE_FIELD_TYPES,
+    # Override timestamp to DateTime (upstream dcat maps it to Date)
+    "timestamp": SCHEMA.DateTime,
+    "timestamptz": SCHEMA.DateTime,
+    "timestamp without time zone": SCHEMA.DateTime,
+    "timestamp with time zone": SCHEMA.DateTime,
+    # Missing SQL & XLoader types
+    "date": SCHEMA.Date,
+    "time": SCHEMA.Time,
+    "timetz": SCHEMA.Time,
+    "bool": SCHEMA.Boolean,
+    "boolean": SCHEMA.Boolean,
+    "int2": SCHEMA.Integer,
+    "integer": SCHEMA.Integer,
+    "smallint": SCHEMA.Integer,
+    "bigint": SCHEMA.Integer,
+    "decimal": SCHEMA.Float,
+    "real": SCHEMA.Float,
+    "varchar": SCHEMA.Text,
+    "character varying": SCHEMA.Text,
+    "char": SCHEMA.Text,
+    # ckanext-recombinant datastore_type keys
+    "year": SCHEMA.Integer,
+    "month": SCHEMA.Integer,
+    "money": SCHEMA.Float,
+    "_text": SCHEMA.Text,
+}
+
 
 class CanadaCroissantProfile(CroissantProfile):
-    """Map bilingual ckanext-fluent and custom scheming fields to JSON-LD."""
+    """Map bilingual ckanext-fluent and custom scheming fields to
+    MLCroissant 1.1 compliant JSON-LD."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -40,7 +74,7 @@ class CanadaCroissantProfile(CroissantProfile):
         """
          - unwraps non-language-tagged @value/@type literals into strings
          - preserves @language tags on properties like issueNumber/keywords
-         """
+        """
         if isinstance(node, dict):
             if "@value" in node and "@language" not in node and set(node.keys()) <= {"@value", "@type"}:
                 return node["@value"]
@@ -56,6 +90,7 @@ class CanadaCroissantProfile(CroissantProfile):
         return node
 
     def _parse_dict(self, value):
+        """Convert a dictionary, JSON string, or Python literal string into a dict."""
         if isinstance(value, dict):
             return value
         if isinstance(value, str) and value.strip():
@@ -69,7 +104,7 @@ class CanadaCroissantProfile(CroissantProfile):
         return {}
 
     def _add_bilingual_triples(self, g, subject, predicate, value, replace=True):
-        """Emits separate @en and @fr RDF literals for a bilingual string or list field."""
+        """Emit separate @en and @fr RDF literals for a bilingual string or list field."""
         parsed = self._parse_dict(value) if value else {}
         
         values_by_lang = {
@@ -505,3 +540,117 @@ class CanadaCroissantProfile(CroissantProfile):
             if val and mime:
                 mapping[val] = mime
         return mapping.get(format, "")
+
+    def _recordset_graph(self, dataset_ref, resource_ref, resource_dict):
+        """Map resource Data Dictionary to MLCroissant 1.1 compliant JSON-LD."""
+        res_id = resource_dict.get("id")
+        if not res_id or (
+            not asbool(resource_dict.get("datastore_active"))
+            and resource_dict.get("url_type") != "upload"
+        ):
+            return
+
+        try:
+            datastore_info = get_action("datastore_info")(
+                {"ignore_auth": True},
+                {"id": res_id},
+            )
+        except Exception:
+            return
+
+        fields = [
+            f for f in ((datastore_info or {}).get("fields") or [])
+            if isinstance(f, dict) and f.get("id") and f.get("id") != "_id"
+        ]
+        if not fields:
+            return
+
+        # Map data dictionary to CR.RecordSet
+        recordset_ref = BNode()
+        self.g.add((recordset_ref, RDF.type, CR.RecordSet))
+        self.g.add((recordset_ref, SCHEMA.name, Literal(res_id)))
+
+        # Map bilingual resource title to SCHEMA.alternateName
+        self._add_bilingual_triples(
+            self.g,
+            recordset_ref,
+            SCHEMA.alternateName,
+            resource_dict.get("name_translated"),
+        )
+
+        # Map total records (including 0) to CR.annotation
+        row_count = (datastore_info.get("meta") or {}).get("count")
+        if row_count is not None:
+            try:
+                count_val = int(row_count)
+            except (ValueError, TypeError):
+                pass
+            else:
+                if count_val >= 0:
+                    count_ref = BNode()
+                    self.g.add((count_ref, RDF.type, CR.Field))
+                    self.g.add((count_ref, SCHEMA.name, Literal("records/count")))
+                    self.g.add((count_ref, CR.value, Literal(count_val, datatype=XSD.integer)))
+                    self.g.add((count_ref, CR.dataType, SCHEMA.Integer))
+                    self.g.add((recordset_ref, CR.annotation, count_ref))
+
+        for field in fields:
+            field_id = field["id"]
+            field_ref = BNode()
+            self.g.add((recordset_ref, CR.field, field_ref))
+            self.g.add((field_ref, RDF.type, CR.Field))
+            self.g.add((field_ref, SCHEMA.name, Literal(field_id)))
+
+            info = field.get("info") or {}
+
+            # Map data dictionary bilingual labels to SCHEMA.alternateName
+            label_en = (info.get("label_en") or "").strip()
+            label_fr = (info.get("label_fr") or "").strip()
+            if label_en or label_fr:
+                self._add_bilingual_triples(
+                    self.g,
+                    field_ref,
+                    SCHEMA.alternateName,
+                    {"en": label_en, "fr": label_fr},
+                )
+
+            # Map data dictionary bilingual description to SCHEMA.description
+            notes_en = (info.get("notes_en") or "").strip()
+            notes_fr = (info.get("notes_fr") or "").strip()
+            if notes_en or notes_fr:
+                self._add_bilingual_triples(
+                    self.g,
+                    field_ref,
+                    SCHEMA.description,
+                    {"en": notes_en, "fr": notes_fr},
+                )
+
+            # Map data dictionary type to CR.dataType
+            raw_type = (
+                info.get("type_override")
+                or info.get("datastore_type")
+                or field.get("type")
+                or ""
+            ).strip().lower()
+            base_type = raw_type.split("(", 1)[0].strip()
+            is_array = base_type.startswith("_")
+            lookup_type = base_type.lstrip("_") if is_array else base_type
+            if field_type := self.CROISSANT_FIELD_TYPES.get(lookup_type):
+                self.g.add((field_ref, CR.dataType, field_type))
+                if is_array:
+                    self.g.add((field_ref, CR.isArray, Literal(True, datatype=XSD.boolean)))
+
+            # Map primary/unique keys to CR.key
+            schema_meta = field.get("schema") or {}
+            if schema_meta.get("is_index") or schema_meta.get("uniquekey"):
+                self.g.add((recordset_ref, CR.key, field_ref))
+
+            # Map source column extraction link to cr:FileObject
+            source_ref = BNode()
+            extract_ref = BNode()
+            self.g.add((field_ref, CR.source, source_ref))
+            self.g.add((source_ref, CR.fileObject, resource_ref))
+            self.g.add((source_ref, CR.extract, extract_ref))
+            self.g.add((extract_ref, CR.column, Literal(field_id)))
+
+        self.g.add((dataset_ref, CR.recordSet, recordset_ref))
