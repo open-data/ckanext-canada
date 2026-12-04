@@ -635,7 +635,7 @@ class CanadaCroissantProfile(CroissantProfile):
             base_type = raw_type.split("(", 1)[0].strip()
             is_array = base_type.startswith("_")
             lookup_type = base_type.lstrip("_") if is_array else base_type
-            if field_type := self.CROISSANT_FIELD_TYPES.get(lookup_type):
+            if field_type := CROISSANT_FIELD_TYPES.get(lookup_type):
                 self.g.add((field_ref, CR.dataType, field_type))
                 if is_array:
                     self.g.add((field_ref, CR.isArray, Literal(True, datatype=XSD.boolean)))
