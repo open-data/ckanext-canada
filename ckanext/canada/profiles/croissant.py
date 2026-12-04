@@ -335,7 +335,10 @@ class CanadaCroissantProfile(CroissantProfile):
         # Map series (series_name, series_id) to SCHEMA.isPartOf
         series_name = self._parse_dict(dataset_dict.get("data_series_name"))
         series_id = self._parse_dict(dataset_dict.get("data_series_issue_identification"))
-        if series_name or series_id:
+        has_series_name = any(v.strip() for v in series_name.values() if isinstance(v, str))
+        has_series_id = any(v.strip() for v in series_id.values() if isinstance(v, str))
+
+        if has_series_name or has_series_id:
             series_node = BNode()
             g.add((series_node, RDF.type, SCHEMA.CreativeWorkSeries))
             if series_name:
@@ -405,7 +408,7 @@ class CanadaCroissantProfile(CroissantProfile):
             res_hash = resource.get("hash")
             if res_hash:
                 g.remove((res_ref, SCHEMA.sha256, None))
-                g.remove((res_ref, CR.md5, None))
+                g.remove((res_ref, SCHEMA.md5, None))
                 if len(res_hash) == 64:
                     g.add((res_ref, SCHEMA.sha256, Literal(res_hash)))
                 elif len(res_hash) == 32:
@@ -587,7 +590,7 @@ class CanadaCroissantProfile(CroissantProfile):
                 pass
             else:
                 if count_val >= 0:
-                    count_ref = BNode()
+                    count_ref = Literal(f"{res_id}/records/count")
                     self.g.add((count_ref, RDF.type, CR.Field))
                     self.g.add((count_ref, SCHEMA.name, Literal("records/count")))
                     self.g.add((count_ref, CR.value, Literal(count_val, datatype=XSD.integer)))
