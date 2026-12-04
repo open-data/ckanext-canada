@@ -11,28 +11,33 @@ template_version: 3
 portal_type: dataset
 collection: demo
 
+# open_canada_id generation rule:
+#
+#   Assign unique _id across *all* records and so that (_id % 97) == 20
+#   These _id values are exported as open_canada_id in the combined csv dataset
+#
+#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+#   typos (Mod 97 is also used for international bank account check digits)
+#
+#   20 chosen only because "Vertical Template", V ≈ 2, T ≈ 0.
+#   open_canada_id values for other record types use values
+#   different than 20 so that open_canada_ids are unique across all record types
+#
+#   Use check digits from 03-99 because numbers ending in 00 look approximate,
+#   i.e. for all open_canada_id values (_id % 100) > 2
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_vertical_template_seq: 20
+
 resources:
 - title: Demo Vertical Template Resource
   resource_name: demo_vertical_template
 
   published_resource_id: 1e56887f-338c-22ec-8715-ecb48c67d17e
 
-  # open_canada_id generation rule:
-  #
-  #   Assign unique _id across *all* records and so that (_id % 97) == 20
-  #   These _id values are exported as open_canada_id in the combined csv dataset
-  #
-  #   The last two _id digits are check digits. Mod 97 prevents almost all numeric
-  #   typos (Mod 97 is also used for international bank account check digits)
-  #
-  #   20 chosen only because "Vertical Template", V ≈ 2, T ≈ 0.
-  #   open_canada_id values for other record types use values
-  #   different than 20 so that open_canada_ids are unique across all record types
-  #
-  #   Use check digits from 03-99 because numbers ending in 00 look approximate,
-  #   i.e. for all open_canada_id values (_id % 100) > 2
-  datastore_create_sequence: demo_vertical_template_seq
-  sequence_modulo_offset: 20
+  use_sequence: demo_vertical_template_seq
 
   edit_using__id: true
   create_form: true

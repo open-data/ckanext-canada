@@ -11,31 +11,33 @@ template_version: 3
 portal_type: dataset
 collection: demo
 
+# open_canada_id generation rule:
+#
+#   Assign unique _id across *all* records and so that (_id % 97) == 61
+#   These _id values are exported as open_canada_id in the combined csv dataset
+#
+#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+#   typos (Mod 97 is also used for international bank account check digits)
+#
+#   61 chosen only because "Foreign Keys", F ≈ 6, K ≈ 1.
+#   open_canada_id values for other record types use values
+#   different than 61 so that open_canada_ids are unique across all record types
+#
+#   Use check digits from 03-99 because numbers ending in 00 look approximate,
+#   i.e. for all open_canada_id values (_id % 100) > 2
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_foreign_keys_seq: 61
+
 resources:
 - title: Demo Foreign Keys Parent Resource
   resource_name: demo_foreign_keys_parent
 
   published_resource_id: 1473887f-338c-22ec-8715-ecb48c67d17e
 
-  # open_canada_id generation rule:
-  #
-  #   Assign unique _id across *all* records and so that (_id % 97) == 61
-  #   These _id values are exported as open_canada_id in the combined csv dataset
-  #
-  #   The last two _id digits are check digits. Mod 97 prevents almost all numeric
-  #   typos (Mod 97 is also used for international bank account check digits)
-  #
-  #   61 chosen only because "Foreign Keys", F ≈ 6, K ≈ 1.
-  #   open_canada_id values for other record types use values
-  #   different than 61 so that open_canada_ids are unique across all record types
-  #
-  #   Use check digits from 03-99 because numbers ending in 00 look approximate,
-  #   i.e. for all open_canada_id values (_id % 100) > 2
-  #
-  # the foreign constraints work best without it
-  #
-  datastore_create_sequence: demo_foreign_keys_seq
-  sequence_modulo_offset: 61
+  use_sequence: demo_foreign_keys_seq
 
   edit_using__id: false  # the foreign constraints work best without it
   create_form: true
@@ -234,6 +236,8 @@ resources:
   resource_name: demo_foreign_keys_child
 
   published_resource_id: 1523887f-338c-22ec-8715-ecb48c67d17e
+
+  use_sequence: demo_foreign_keys_seq
 
   edit_using__id: false  # the foreign constraints work best without it
   create_form: true

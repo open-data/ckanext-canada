@@ -11,28 +11,33 @@ template_version: 3
 portal_type: dataset
 collection: demo
 
+# open_canada_id generation rule:
+#
+#   Assign unique _id across *all* records and so that (_id % 97) == 45
+#   These _id values are exported as open_canada_id in the combined csv dataset
+#
+#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+#   typos (Mod 97 is also used for international bank account check digits)
+#
+#   45 chosen only because "Demo Sequence", D ≈ 4, S ≈ 5.
+#   open_canada_id values for other record types use values
+#   different than 45 so that open_canada_ids are unique across all record types
+#
+#   Use check digits from 03-99 because numbers ending in 00 look approximate,
+#   i.e. for all open_canada_id values (_id % 100) > 2
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_sequence_seq: 45
+
 resources:
 - title: Demo Info Collection Resource
   resource_name: demo_sequence
 
   published_resource_id: 1495487f-338c-33fc-8715-ecb48c67d17e
 
-  # open_canada_id generation rule:
-  #
-  #   Assign unique _id across *all* records and so that (_id % 97) == 45
-  #   These _id values are exported as open_canada_id in the combined csv dataset
-  #
-  #   The last two _id digits are check digits. Mod 97 prevents almost all numeric
-  #   typos (Mod 97 is also used for international bank account check digits)
-  #
-  #   45 chosen only because "Demo Sequence", D ≈ 4, S ≈ 5.
-  #   open_canada_id values for other record types use values
-  #   different than 45 so that open_canada_ids are unique across all record types
-  #
-  #   Use check digits from 03-99 because numbers ending in 00 look approximate,
-  #   i.e. for all open_canada_id values (_id % 100) > 2
-  datastore_create_sequence: demo_sequence_seq
-  sequence_modulo_offset: 45
+  use_sequence: demo_sequence_seq
 
   edit_using__id: true  # new standard of _id usage
   create_form: true

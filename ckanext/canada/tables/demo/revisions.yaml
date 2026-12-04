@@ -11,31 +11,33 @@ template_version: 3
 portal_type: dataset
 collection: demo
 
+# open_canada_id generation rule:
+#
+#   Assign unique _id across *all* records and so that (_id % 97) == 95
+#   These _id values are exported as open_canada_id in the combined csv dataset
+#
+#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+#   typos (Mod 97 is also used for international bank account check digits)
+#
+#   95 chosen only because "RevisionS", R ≈ 9, S ≈ 5.
+#   open_canada_id values for other record types use values
+#   different than 95 so that open_canada_ids are unique across all record types
+#
+#   Use check digits from 03-99 because numbers ending in 00 look approximate,
+#   i.e. for all open_canada_id values (_id % 100) > 2
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_revisions_seq: 95
+
 resources:
 - title: Demo Revisions Resource
   resource_name: demo_revisions
 
   published_resource_id: 1473887f-338c-22ec-8715-ecb86ed7d17e
 
-  # open_canada_id generation rule:
-  #
-  #   Assign unique _id across *all* records and so that (_id % 97) == 95
-  #   These _id values are exported as open_canada_id in the combined csv dataset
-  #
-  #   The last two _id digits are check digits. Mod 97 prevents almost all numeric
-  #   typos (Mod 97 is also used for international bank account check digits)
-  #
-  #   95 chosen only because "RevisionS", R ≈ 9, S ≈ 5.
-  #   open_canada_id values for other record types use values
-  #   different than 95 so that open_canada_ids are unique across all record types
-  #
-  #   Use check digits from 03-99 because numbers ending in 00 look approximate,
-  #   i.e. for all open_canada_id values (_id % 100) > 2
-  #
-  # the foreign constraints work best without it
-  #
-  datastore_create_sequence: demo_revisions_seq
-  sequence_modulo_offset: 95
+  use_sequence: demo_revisions_seq
 
   edit_using__id: true
   create_form: true
@@ -188,16 +190,22 @@ resources:
   # NOTE: always has to come first, psql executes triggers in alphabetical order
   - 000__demo_revisions__revise_trigger: |
       DECLARE
+        importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
         revisions_table text;
         revision_number int;
       BEGIN
         revisions_table := TG_TABLE_NAME || '__revisions';
 
-        -- only revise on updates w/ changes, excluding _full_text
-        IF TG_OP = 'UPDATE' AND
-          (to_jsonb(OLD) - ARRAY['_full_text'])
-          IS DISTINCT FROM
-          (to_jsonb(NEW) - ARRAY['_full_text'])
+        -- only revise on delete OR updates w/ changes, excluding _full_text
+        -- do not revise during imports
+        IF NOT importing AND (
+            TG_OP = 'DELETE' OR (
+              TG_OP = 'UPDATE' AND
+              (to_jsonb(OLD) - ARRAY['_full_text'])
+              IS DISTINCT FROM
+              (to_jsonb(NEW) - ARRAY['_full_text'])
+            )
+          )
         THEN
           -- generate next revision num
           EXECUTE format(
@@ -214,24 +222,30 @@ resources:
               'INSERT INTO %I (
                 original_open_canada_id,
                 revision_number,
+                deleted,
                 reference_number,
                 value,
                 description,
                 original_record_created,
                 original_record_modified,
                 original_user_modified
-              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
               revisions_table
             )
             USING
               OLD._id,
               revision_number,
+              TG_OP = 'DELETE',
               OLD.reference_number,
               OLD.value,
               OLD.description,
               OLD.record_created,
               OLD.record_modified,
               OLD.user_modified;
+        END IF;
+
+        IF TG_OP = 'DELETE' THEN
+          RETURN OLD;
         END IF;
 
         RETURN NEW;
@@ -279,6 +293,9 @@ resources:
         RAISE EXCEPTION E'TAB-DELIMITED\t%', array_to_string(errors, E'\t');
       END;
   - update_record_modified_created_trigger
+
+  delete_triggers:
+  - 000__demo_revisions__revise_trigger
 
   trigger_strings:  # yaml | not supported
     required_error: This field must not be empty
@@ -333,6 +350,19 @@ resources:
     obligation: Mandatory
     datastore_type: int
 
+  # Dev: deleted state
+  - datastore_id: deleted
+    label:
+      en: Is Deleted
+      fr: Dossier supprimé
+    description:
+      en: >
+        The record has been deleted
+      fr: >
+        Le dossier a été supprimé
+    obligation: Mandatory
+    datastore_type: boolean
+
   - *field__reference_number
   - *field__value
   - *field__description
@@ -374,6 +404,11 @@ resources:
 
   datastore_primary_key: ["original_open_canada_id", "revision_number"]
   datastore_indexes: ""
+  # NOTE: raw pSQL which gets executed after datastore_create
+  custom_indices: >
+    DROP INDEX IF EXISTS idx_{index_name}_trash;
+    CREATE INDEX idx_{index_name}_trash
+      ON {table_name} (original_open_canada_id) WHERE deleted = TRUE;
 
   default_preview_sort: reference_number
 
