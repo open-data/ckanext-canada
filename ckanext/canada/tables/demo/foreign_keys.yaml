@@ -44,7 +44,7 @@ resources:
 
   fields:
   # Dev: Published Resource Field
-  - datastore_id: open_canada_id
+  - datastore_id: _id
     label:
       en: open_canada_id
       fr: open_canada_id
