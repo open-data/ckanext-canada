@@ -728,6 +728,8 @@ def canada_datastore_field_info_validator(value: Any, context: Context) -> Any:
           for type_override. Must be done in custom validator due
           to subschema behavior.
     """
+    if not value or value is missing:
+        return {}
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -744,11 +746,16 @@ def canada_datastore_field_info_validator(value: Any, context: Context) -> Any:
     # only take expected keys, throwing out everything else.
     value = dict((k, v) for k, v in value.items() if k in expected_keys)
     if 'type_override' in value:
-        value['type_override'] = unicode_safe_validator(value['type_override'])
-        value['type_override'] = one_of_validator(h.get_canada_supported_psql_types())(
+        value['type_override'] = unicode_safe_validator(
+            # type_ignore_reason: incomplete typing
+            value['type_override'])  # type: ignore
+        value['type_override'] = one_of_validator(
+            # type_ignore_reason: incomplete typing
+            h.get_canada_supported_psql_types())(  # type: ignore
             value['type_override'])
     for k in ['label_en', 'label_fr', 'notes_en', 'notes_fr']:
         if k not in value:
             continue
-        value[k] = unicode_safe_validator(value[k])
+        # type_ignore_reason: incomplete typing
+        value[k] = unicode_safe_validator(value[k])  # type: ignore
     return value

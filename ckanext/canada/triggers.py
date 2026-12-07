@@ -620,7 +620,10 @@ def update_triggers():
             NEW.user_modified := '';
             NEW.record_created := NULL;
             NEW.record_modified := NULL;
-            IF OLD = NEW THEN
+            IF (to_jsonb(OLD) - ARRAY['_full_text'])
+               IS NOT DISTINCT FROM
+               (to_jsonb(NEW) - ARRAY['_full_text'])
+            THEN
                 RETURN NULL;
             END IF;
             RETURN NEW;
@@ -635,7 +638,10 @@ def update_triggers():
         IF (req_user_modified = '') IS NOT FALSE THEN
             NEW.user_modified := OLD.user_modified;
         END IF;
-        IF OLD = NEW THEN
+        IF (to_jsonb(OLD) - ARRAY['_full_text'])
+           IS NOT DISTINCT FROM
+           (to_jsonb(NEW) - ARRAY['_full_text'])
+        THEN
             RETURN NULL;
         END IF;
         IF req_record_modified IS NULL THEN

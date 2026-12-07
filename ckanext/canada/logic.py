@@ -324,7 +324,7 @@ def datastore_create_temp_app_context_table(context: Context,
                 username=literal_string(username),
                 sysadmin='TRUE' if is_sysadmin(username) else 'FALSE',
                 flag_values=', '.join(literal_string(_f) for _f in contextual_flags),
-                org_name=literal_string(org_name) if org_name else None,
+                org_name=literal_string(org_name) if org_name else 'NULL',
             ))
         yield
 

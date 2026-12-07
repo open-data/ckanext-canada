@@ -1,0 +1,484 @@
+dataset_type: demo_revisions
+target_dataset: demo_revisions
+
+
+title: Demo Foreign Keys Dataset Type
+shortname: Demo Foreign Keys Dataset Type
+notes: Demo Foreign Keys Dataset Type
+
+template_version: 3
+
+portal_type: dataset
+collection: demo
+
+# open_canada_id generation rule:
+#
+#   Assign unique _id across *all* records and so that (_id % 97) == 95
+#   These _id values are exported as open_canada_id in the combined csv dataset
+#
+#   The last two _id digits are check digits. Mod 97 prevents almost all numeric
+#   typos (Mod 97 is also used for international bank account check digits)
+#
+#   95 chosen only because "RevisionS", R ≈ 9, S ≈ 5.
+#   open_canada_id values for other record types use values
+#   different than 95 so that open_canada_ids are unique across all record types
+#
+#   Use check digits from 03-99 because numbers ending in 00 look approximate,
+#   i.e. for all open_canada_id values (_id % 100) > 2
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_revisions_seq: 95
+
+resources:
+- title: Demo Revisions Resource
+  resource_name: demo_revisions
+
+  published_resource_id: 1473887f-338c-22ec-8715-ecb86ed7d17e
+
+  use_sequence: demo_revisions_seq
+
+  edit_using__id: true
+  create_form: true
+  edit_form: true
+  excel_template: true
+
+  fields:
+  # Dev: Published Resource Field
+  - &field__open_canada_id
+    datastore_id: _id
+    label:
+      en: open_canada_id
+      fr: open_canada_id
+    description:
+      en: >
+        Unique record identifier on open.canada.ca
+      fr: >
+        Identifiant unique de l’enregistrement du open.canada.ca
+    obligation: Mandatory
+    datastore_type: int
+    published_resource_computed_field: true
+
+  - &field__reference_number
+    datastore_id: reference_number
+    label:
+      en: Reference Number
+      fr: Numéro de référence
+    description:
+      en: >
+        Sample Reference Number Field
+      fr: >
+        Exemple de champ du numéro de référence
+    obligation: Mandatory
+    form_required: true
+    excel_required: true
+    format_type:
+      en: Free text
+      fr: Texte libre
+    validation:
+      en: This field must not be empty
+      fr: Ce champ ne doit pas être vide
+    visible_to_public: Yes
+    occurrence: Single
+    datastore_type: text
+
+  - &field__value
+    datastore_id: value
+    datastore_type: money
+    label:
+      en: Monetary Value
+      fr: Valeur monétaire
+    description:
+      en: >
+        Sample Money Field
+      fr: >
+        Exemple de champ monétaire
+    obligation: Mandatory
+    form_required: true
+    excel_required: true
+    validation:
+      en: |
+        This field must not be empty.
+        This value must not be negative.
+      fr: |
+        Ce champ ne doit pas être vide.
+        Cette valeur ne doit pas être négative.
+    excel_error_formula: 'OR({default_formula},VALUE({cell})<0)'
+    js_error_eval: 'VALUE.length > 0 && parseInt(VALUE) < 0'
+    form_attrs:
+      size: 20
+
+  - &field__description
+    datastore_id: description
+    datastore_type: text
+    label:
+      en: Description
+      fr: Description
+    description:
+      en: >
+        Example Text Area Field
+      fr: >
+        Exemple de champ de zone de texte
+    obligation: Mandatory
+    form_required: true
+    excel_required: true
+    datatables_col_class: col-xxl
+    max_chars: 350
+    format_type:
+      en: Free text
+      fr: Texte libre
+    form_snippet: scheming/form_snippets/textarea.html
+    form_attrs:
+      class: form-control canada-width-full d-block
+      maxlength: 350
+
+  # Dev: req dynamic field
+  - &field__record_created
+    datastore_id: record_created
+    label:
+      en: Record Creation Time
+      fr: Heure de la création du dossier
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: timestamp
+    preview_class: bg-info
+
+  # Dev: req dynamic field
+  - &field__record_modified
+    datastore_id: record_modified
+    label:
+      en: Last Record Modification Time
+      fr: Heure de la dernière modification au dossier
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: timestamp
+    preview_class: bg-info
+
+  # Dev: req dynamic field
+  - &field__user_modified
+    datastore_id: user_modified
+    label:
+      en: User Last Modified Record
+      fr: Dernier enregistrement modifié par l'utilisateur
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: text
+    preview_class: bg-info
+
+  # Dev: Published Resource Field
+  - &field__owner_org
+    datastore_id: owner_org
+    label:
+      en: Department ID
+      fr: ID du ministère
+    description:
+      en: >
+        Identifies the applied ID of the department or agency.
+      fr: >
+        Identifie le code d'usage du ministère ou de l'organisme.
+    obligation: Mandatory
+    datastore_type: text
+    published_resource_computed_field: true
+
+  datastore_primary_key: ["reference_number"]
+  datastore_indexes: ""
+
+  default_preview_sort: reference_number
+
+  triggers:
+  # NOTE: always has to come first, psql executes triggers in alphabetical order
+  - 000__demo_revisions__revise_trigger: |
+      DECLARE
+        importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
+        revisions_table text;
+        revision_number int;
+      BEGIN
+        revisions_table := TG_TABLE_NAME || '__revisions';
+
+        -- only revise on delete OR updates w/ changes, excluding _full_text
+        -- do not revise during imports
+        IF NOT importing AND (
+            TG_OP = 'DELETE' OR (
+              TG_OP = 'UPDATE' AND
+              (to_jsonb(OLD) - ARRAY['_full_text'])
+              IS DISTINCT FROM
+              (to_jsonb(NEW) - ARRAY['_full_text'])
+            )
+          )
+        THEN
+          -- generate next revision num
+          EXECUTE format(
+              'SELECT COALESCE(MAX(revision_number), 0) + 1
+                FROM %I
+                WHERE original_open_canada_id = $1',
+              revisions_table
+          )
+          INTO revision_number
+          USING OLD._id;
+
+          -- insert old values into a new revision
+          EXECUTE format(
+              'INSERT INTO %I (
+                original_open_canada_id,
+                revision_number,
+                deleted,
+                reference_number,
+                value,
+                description,
+                original_record_created,
+                original_record_modified,
+                original_user_modified
+              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+              revisions_table
+            )
+            USING
+              OLD._id,
+              revision_number,
+              TG_OP = 'DELETE',
+              OLD.reference_number,
+              OLD.value,
+              OLD.description,
+              OLD.record_created,
+              OLD.record_modified,
+              OLD.user_modified;
+        END IF;
+
+        IF TG_OP = 'DELETE' THEN
+          RETURN OLD;
+        END IF;
+
+        RETURN NEW;
+      END;
+  - demo_revisions_trigger: &trigger__demo_revisions_trigger |
+      DECLARE
+        errors text[][] := '{{}}';
+        crval RECORD;
+        importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
+        sequence_name text := {sequence_name};
+        sequence_modulo_offset int := {sequence_modulo_offset};
+      BEGIN
+        -- NOTE: always require primary keys
+        errors := errors || required_error(NEW.reference_number, 'reference_number');
+        IF NEW.reference_number LIKE '%,%' THEN
+          errors := errors || ARRAY[['reference_number', {reference_number_error}]];
+        END IF;
+        NEW.reference_number := trim_lead_trailing(NEW.reference_number);
+
+        errors := errors || required_error(NEW.value, 'value');
+        NEW.value := round(NEW.value, 2);
+        IF NEW.value IS NOT NULL AND NEW.value < 0 THEN
+            errors := errors || ARRAY[['value', {negative_number_error}]];
+        END IF;
+
+        errors := errors || required_error(NEW.description, 'description');
+        NEW.description := trim_lead_trailing(NEW.description);
+        errors := errors || max_char_error(NEW.description, 350, 'description');
+
+        IF TG_OP = 'UPDATE' THEN
+          errors := errors || required_error(NEW._id, '_id');
+        END IF;
+
+        IF errors = '{{}}' THEN
+          IF NOT importing
+             AND sequence_name IS NOT NULL
+             AND sequence_modulo_offset IS NOT NULL
+             AND TG_OP = 'INSERT'
+          THEN
+            NEW._id := nextval(sequence_name) * 100 + 99;
+            NEW._id := NEW._id - (NEW._id - sequence_modulo_offset) % 97;
+          END IF;
+          RETURN NEW;
+        END IF;
+        RAISE EXCEPTION E'TAB-DELIMITED\t%', array_to_string(errors, E'\t');
+      END;
+  - update_record_modified_created_trigger
+
+  delete_triggers:
+  - 000__demo_revisions__revise_trigger
+
+  trigger_strings:  # yaml | not supported
+    required_error: This field must not be empty
+    reference_number_error: Comma is not allowed in Reference Number field
+    max_length_error: This field has a maximum length of {} characters.
+    negative_number_error: This value must not be negative
+
+  examples:
+    record:
+      reference_number: "2019-Q3-00001"
+      value: '450000'
+      description: "free text of description..."
+    filter_one:
+      reference_number: 2019-Q3-00001
+    sort: reference_number
+
+- title: Revisions
+  resource_name: demo_revisions__revisions
+
+  revision_table: true
+
+  edit_using__id: false  # revisions don't get edited by _id
+  create_form: true
+  edit_form: true
+  excel_template: true
+
+  fields:
+  # Dev: original record _id
+  - datastore_id: original_open_canada_id
+    label:
+      en: Original open_canada_id
+      fr: Original open_canada_id
+    description:
+      en: >
+        Original unique record identifier on open.canada.ca
+      fr: >
+        Identifiant unique de l’enregistrement d’origine du open.canada.ca
+    obligation: Mandatory
+    datastore_type: int
+
+  # Dev: revision_number pk
+  - datastore_id: revision_number
+    label:
+      en: Revision Number
+      fr: Numéro de révision
+    description:
+      en: >
+        The revision number for the original record
+      fr: >
+        Numéro de révision du dossier d’origine
+    obligation: Mandatory
+    datastore_type: int
+
+  # Dev: deleted state
+  - datastore_id: deleted
+    label:
+      en: Is Deleted
+      fr: Dossier supprimé
+    description:
+      en: >
+        The record has been deleted
+      fr: >
+        Le dossier a été supprimé
+    obligation: Mandatory
+    datastore_type: boolean
+
+  - *field__reference_number
+  - *field__value
+  - *field__description
+
+  # Dev: original record_created
+  - datastore_id: original_record_created
+    label:
+      en: Original Record Creation Time
+      fr: Heure de la création du dossier d’origine
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: timestamp
+    preview_class: bg-info
+
+  # Dev: original record_modified
+  - datastore_id: original_record_modified
+    label:
+      en: Original Last Record Modification Time
+      fr: Heure de la dernière modification au dossier d’origine
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: timestamp
+    preview_class: bg-info
+
+  # Dev: original user_modified
+  - datastore_id: original_user_modified
+    label:
+      en: Original User Last Modified Record
+      fr: Dernier enregistrement modifié par l'utilisateur d’origine
+    import_template_include: false
+    visible_to_public: false
+    datastore_type: text
+    preview_class: bg-info
+
+  - *field__record_created
+  - *field__record_modified
+  - *field__user_modified
+  - *field__owner_org
+
+  datastore_primary_key: ["original_open_canada_id", "revision_number"]
+  datastore_indexes: ""
+  # NOTE: raw pSQL which gets executed after datastore_create
+  custom_psql: >
+    DROP INDEX IF EXISTS idx_{index_name}_trash;
+    CREATE INDEX idx_{index_name}_trash
+      ON {table_name} (original_open_canada_id) WHERE deleted = TRUE;
+
+  default_preview_sort: reference_number
+
+  triggers:
+  - demo_revisions__super_trigger: *trigger__demo_revisions_trigger
+  - demo_revisions__revisions_trigger: |
+      DECLARE
+        importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
+      BEGIN
+        -- At this point, the previous trigger (*trigger__demo_revisions_trigger) has run
+        -- Revision-specific validation
+
+        -- Prevent changing of revision specific fields
+        IF TG_OP = 'UPDATE' AND NOT importing THEN
+          NEW.original_open_canada_id := OLD.original_open_canada_id;
+          NEW.revision_number := OLD.revision_number;
+          NEW.deleted := OLD.deleted;
+          NEW.original_record_created := OLD.original_record_created;
+          NEW.original_record_modified := OLD.original_record_modified;
+          NEW.original_user_modified := OLD.original_user_modified;
+        END IF;
+
+        RETURN NEW;
+      END;
+  - update_record_modified_created_trigger
+
+  trigger_strings:  # yaml | not supported
+    required_error: This field must not be empty
+    reference_number_error: Comma is not allowed in Reference Number field
+    max_length_error: This field has a maximum length of {} characters.
+    negative_number_error: This value must not be negative
+
+  examples:
+    record:
+      reference_number: "2019-Q3-00001"
+      value: '450000'
+      description: "free text of description..."
+    filter_one:
+      reference_number: 2019-Q3-00001
+    sort: reference_number
+
+excel_column_heading_style:
+  PatternFill:
+    fgColor: FF33bbff
+    patternType: solid
+  Font:
+    color: FF333333
+    underline: single
+excel_edge_style:
+  PatternFill:
+    fgColor: FF00aaff
+    patternType: solid
+  Font:
+    color: FF333333
+excel_example_style:
+  PatternFill:
+    patternType: solid
+    fgColor: FF33bbff
+  Font:
+    color: FF333333
+excel_header_style:
+  PatternFill:
+    fgColor: FF00aaff
+    patternType: solid
+  Font:
+    color: FF333333
+    bold: true
+    size: 16
+datatables_style:
+  header:
+    bgColor: 00aaff
+  select:
+    bgColor: 80d5ff
+    fgColor: 333333
