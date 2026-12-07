@@ -1571,17 +1571,17 @@ def _add_to_datastore(
                 )
             else:
                 _registry_order = [
-                    f['datastore_id'] for f in resource_details['data_dict']
+                    f['id'] for f in resource_details['data_dict']
                 ]
                 _portal_order = [
-                    f['datastore_id'] for f in _p_datastore_dictionary
+                    f['id'] for f in _p_datastore_dictionary
                 ]
                 _registry = {
-                    f['datastore_id']: f
+                    f['id']: f
                     for f in resource_details['data_dict']
                 }
                 _portal = {
-                    f['datastore_id']: f
+                    f['id']: f
                     for f in _p_datastore_dictionary
                 }
                 _diff = {
