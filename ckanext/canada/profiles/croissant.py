@@ -91,27 +91,14 @@ class CanadaCroissantProfile(CroissantProfile):
             ]
         return node
 
-    def _parse_dict(self, value):
-        """Convert a dictionary, JSON string, or Python literal string into a dict."""
-        if isinstance(value, dict):
-            return value
-        if isinstance(value, str) and value.strip():
-            for parser in (json.loads, ast.literal_eval):
-                try:
-                    parsed = parser(value)
-                    if isinstance(parsed, dict):
-                        return parsed
-                except (ValueError, SyntaxError, TypeError):
-                    continue
-        return {}
-
     def _add_bilingual_triples(self, g, subject, predicate, value, replace=True):
         """Emit separate @en and @fr RDF literals for a bilingual string or list field."""
-        parsed = self._parse_dict(value) if value else {}
-        
+        if not isinstance(value, dict):
+            return
+
         values_by_lang = {
-            "en": parsed.get("en") or parsed.get("en-t-fr"),
-            "fr": parsed.get("fr") or parsed.get("fr-t-en"),
+            "en": value.get("en") or value.get("en-t-fr"),
+            "fr": value.get("fr") or value.get("fr-t-en"),
         }
 
         triples = []
@@ -161,12 +148,12 @@ class CanadaCroissantProfile(CroissantProfile):
             )
 
         # Map keywords to SCHEMA.keywords (optional)
-        keywords = self._parse_dict(dataset_dict.get("keywords"))
+        keywords = dataset_dict.get("keywords")
         if keywords:
             g.remove((dataset_ref, SCHEMA.keywords, None))
             self._add_bilingual_triples(
                 g, dataset_ref, SCHEMA.keywords,
-                dataset_dict.get("keywords")
+                keywords
             )
 
         # Map organization to SCHEMA.publisher (optional)
@@ -178,7 +165,7 @@ class CanadaCroissantProfile(CroissantProfile):
             org_en, _, org_fr = org_title.partition(" | ")
             org_pub = {"en": org_en.strip(), "fr": org_fr.strip()}
         else:
-            org_pub = self._parse_dict(dataset_dict.get("org_title_at_publication"))
+            org_pub = dataset_dict.get("org_title_at_publication")
 
         pub_node = None
         if org_pub or org_title:
@@ -216,7 +203,7 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add((dataset_ref, SCHEMA.creator, pub_node))
 
         # Map contributor to SCHEMA.contributor (optional)
-        contrib_dict = self._parse_dict(dataset_dict.get("contributor"))
+        contrib_dict = dataset_dict.get("contributor")
         if contrib_dict and any(contrib_dict.get(lang) for lang in ("en", "fr")):
             c_node = BNode()
             g.add((c_node, RDF.type, SCHEMA.Organization))
@@ -231,8 +218,7 @@ class CanadaCroissantProfile(CroissantProfile):
             credits = [credits]
 
         for credit_item in credits:
-            credit_val = credit_item.get("credit_name") if isinstance(credit_item, dict) else credit_item
-            credit_dict = self._parse_dict(credit_val)
+            credit_dict = credit_item.get("credit_name") if isinstance(credit_item, dict) else credit_item
             if credit_dict and any(isinstance(v, str) and v.strip() for v in credit_dict.values()):
                 cr_node = BNode()
                 g.add((cr_node, RDF.type, SCHEMA.Organization))
@@ -246,8 +232,8 @@ class CanadaCroissantProfile(CroissantProfile):
             g.remove((old_cp, None, None))
         g.remove((dataset_ref, SCHEMA.contactPoint, None))
 
-        contact_information = self._parse_dict(dataset_dict.get("contact_information"))
-        maintainer_contact_form = self._parse_dict(dataset_dict.get("maintainer_contact_form"))
+        contact_information = dataset_dict.get("contact_information")
+        maintainer_contact_form = dataset_dict.get("maintainer_contact_form")
         self._add_contact(
             g, dataset_ref,
             contact_information,
@@ -255,7 +241,7 @@ class CanadaCroissantProfile(CroissantProfile):
         )
 
         # Map distributor to SCHEMA.ContactPoint
-        distributor = self._parse_dict(dataset_dict.get("distributor"))
+        distributor = dataset_dict.get("distributor")
         if distributor and distributor != contact_information:
             self._add_contact(
                 g, dataset_ref,
@@ -290,8 +276,8 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map dataset-level inLanguage to SCHEMA.inLanguage
         bilingual_fields = (
-            self._parse_dict(dataset_dict.get("title_translated")),
-            self._parse_dict(dataset_dict.get("notes_translated")),
+            dataset_dict.get("title_translated"),
+            dataset_dict.get("notes_translated"),
         )
         resource_langs = {
             lang for res in dataset_dict.get("resources") or [] for lang in (res.get("language") or [])
@@ -335,10 +321,9 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add((dataset_ref, SCHEMA.conditionsOfAccess, Literal(restrictions)))
 
         # Map series (series_name, series_id) to SCHEMA.isPartOf
-        series_name = self._parse_dict(dataset_dict.get("data_series_name"))
-        series_id = self._parse_dict(dataset_dict.get("data_series_issue_identification"))
-        has_series = any(isinstance(v, str) and v.strip() for v in (*series_name.values(), *series_id.values()))
-        if has_series:
+        series_name = dataset_dict.get("data_series_name")
+        series_id = dataset_dict.get("data_series_issue_identification")
+        if (series_name and series_name.get("en") and series_name.get("fr")) or (series_id and series_id.get("en") and series_id.get("fr")):
             series_node = BNode()
             g.add((series_node, RDF.type, SCHEMA.CreativeWorkSeries))
             if series_name:
@@ -357,11 +342,22 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map program_page_url (fallback url) to SCHEMA.sameAs
         g.remove((dataset_ref, SCHEMA.sameAs, None))
-        ext_urls = self._parse_dict(dataset_dict.get("program_page_url")) or self._parse_dict(dataset_dict.get("url"))
-        for lang in ("en", "fr"):
-            ext_url = ext_urls.get(lang)
-            if isinstance(ext_url, str) and ext_url.strip().startswith("http"):
-                g.add((dataset_ref, SCHEMA.sameAs, Literal(ext_url.strip())))
+        def _parse_dict(value):
+            """Convert a dictionary, JSON string, or Python literal string into a dict."""
+            if isinstance(value, dict):
+                return value
+            if isinstance(value, str) and value.strip():
+                for parser in (json.loads, ast.literal_eval):
+                    try:
+                        parsed = parser(value)
+                        if isinstance(parsed, dict):
+                            return parsed
+                    except (ValueError, SyntaxError, TypeError):
+                        continue
+            return {}
+        ext_urls = _parse_dict(dataset_dict.get("program_page_url")) or _parse_dict(dataset_dict.get("url"))
+        if ext_urls:
+            self._add_bilingual_triples(g, dataset_ref, SCHEMA.sameAs, ext_urls)
 
         # Map doi to SCHEMA.sameAs
         doi = (dataset_dict.get("digital_object_identifier") or "").strip()
@@ -383,7 +379,7 @@ class CanadaCroissantProfile(CroissantProfile):
             res_type = resource.get("resource_type", "")
 
             # Map name_translated to SCHEMA.name and SCHEMA.alternateName
-            res_names = self._parse_dict(resource.get("name_translated"))
+            res_names = resource.get("name_translated")
             res_en_name = res_names.get("en") or res_names.get("en-t-fr")
             res_fr_name = res_names.get("fr") or res_names.get("fr-t-en")
 
@@ -454,13 +450,16 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add((dataset_ref, CR.citeAs, Literal(cite_as)))
 
     def _add_contact(self, g, dataset_ref, data_dict, fallback=None):
-        parsed = self._parse_dict(data_dict)
-        en = v if isinstance(v := parsed.get("en"), dict) else {}
-        fr = v if isinstance(v := parsed.get("fr"), dict) else {}
+        if not data_dict and not fallback:
+            return
 
-        fb = self._parse_dict(fallback)
-        fb_en = fb.get("en")
-        fb_fr = fb.get("fr")
+        if data_dict:
+            contact = json.loads(data_dict) if isinstance(data_dict, str) else data_dict
+            en = v if isinstance(v := contact.get("en"), dict) else {}
+            fr = v if isinstance(v := contact.get("fr"), dict) else {}
+
+        fb_en = fallback.get("en") if isinstance(fallback, dict) else None
+        fb_fr = fallback.get("fr") if isinstance(fallback, dict) else None
 
         if not (en or fr or fb_en or fb_fr):
             return
