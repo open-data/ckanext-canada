@@ -729,8 +729,7 @@ def canada_datastore_field_info_validator(value: Any, context: Context) -> Any:
           to subschema behavior.
     """
     if not value or value is missing:
-        # field info is not required
-        return None
+        return {}
     if isinstance(value, str):
         try:
             value = json.loads(value)
