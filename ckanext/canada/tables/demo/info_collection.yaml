@@ -278,6 +278,11 @@ resources:
 
   datastore_primary_key: ["reference_number", "year"]
   datastore_indexes: ""
+  # NOTE: raw pSQL which gets executed after datastore_create
+  custom_psql: >
+    DROP INDEX IF EXISTS idx_{index_name}_stats;
+    CREATE INDEX idx_{index_name}_stats
+      ON {table_name} (record_state);
 
   default_preview_sort: year, reference_number
 

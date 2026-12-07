@@ -253,7 +253,8 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
             # exclude demo schemas from the package_search
             # if not doing Recombinant logic actions.
             search_params['fq_list'] += [
-                '-dataset_type:(demo_info OR demo_sequence OR demo_foreign_keys)'
+                '-dataset_type:(demo_info OR demo_sequence OR demo_foreign_keys '
+                'OR demo_revisions OR demo_vertical_template)'
             ]
 
         return search_params

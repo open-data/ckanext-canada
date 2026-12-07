@@ -302,7 +302,6 @@ resources:
     reference_number_error: Comma is not allowed in Reference Number field
     max_length_error: This field has a maximum length of {} characters.
     negative_number_error: This value must not be negative
-    revisions_table_error: Revisions table %s does not exist
 
   examples:
     record:
@@ -405,7 +404,7 @@ resources:
   datastore_primary_key: ["original_open_canada_id", "revision_number"]
   datastore_indexes: ""
   # NOTE: raw pSQL which gets executed after datastore_create
-  custom_indices: >
+  custom_psql: >
     DROP INDEX IF EXISTS idx_{index_name}_trash;
     CREATE INDEX idx_{index_name}_trash
       ON {table_name} (original_open_canada_id) WHERE deleted = TRUE;
@@ -416,17 +415,22 @@ resources:
   - demo_revisions__super_trigger: *trigger__demo_revisions_trigger
   - demo_revisions__revisions_trigger: |
       DECLARE
-        errors text[][] := '{{}}';
-        crval RECORD;
         importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
       BEGIN
         -- At this point, the previous trigger (*trigger__demo_revisions_trigger) has run
         -- Revision-specific validation
 
-        IF errors = '{{}}' THEN
-          RETURN NEW;
+        -- Prevent changing of revision specific fields
+        IF TG_OP = 'UPDATE' AND NOT importing THEN
+          NEW.original_open_canada_id := OLD.original_open_canada_id;
+          NEW.revision_number := OLD.revision_number;
+          NEW.deleted := OLD.deleted;
+          NEW.original_record_created := OLD.original_record_created;
+          NEW.original_record_modified := OLD.original_record_modified;
+          NEW.original_user_modified := OLD.original_user_modified;
         END IF;
-        RAISE EXCEPTION E'TAB-DELIMITED\t%', array_to_string(errors, E'\t');
+
+        RETURN NEW;
       END;
   - update_record_modified_created_trigger
 
