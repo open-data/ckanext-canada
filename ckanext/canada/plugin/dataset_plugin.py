@@ -333,6 +333,8 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
     # IDataDictionaryForm
     def update_datastore_info_field(self, field: Dict[str, Any],
                                     plugin_data: Dict[str, Any]) -> Dict[str, Any]:
+        if field.get('info') is None:
+            field['info'] = {}
         if 'info' or '_info' in plugin_data and 'info' not in field:
             if 'info' in plugin_data:
                 field['info'] = plugin_data.get('info', {})

@@ -263,7 +263,7 @@ resources:
   default_preview_sort: year, reference_number
 
   triggers:
-  - demo_foreign_keys_parent_trigger: |
+  - demo_vertical_template_trigger: |
       DECLARE
         errors text[][] := '{{}}';
         crval RECORD;
