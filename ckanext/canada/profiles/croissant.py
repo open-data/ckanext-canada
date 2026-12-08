@@ -78,7 +78,11 @@ class CanadaCroissantProfile(CroissantProfile):
          - preserves @language tags on properties like issueNumber/keywords
         """
         if isinstance(node, dict):
-            if "@value" in node and "@language" not in node and set(node.keys()) <= {"@value", "@type"}:
+            if (
+                "@value" in node and
+                "@language" not in node and
+                set(node.keys()) <= {"@value", "@type"}
+            ):
                 return node["@value"]
             return {
                 k: self._normalize_croissant_jsonld(v)
@@ -91,8 +95,10 @@ class CanadaCroissantProfile(CroissantProfile):
             ]
         return node
 
-    def _add_bilingual_triples(self, g, subject, predicate, value, replace=True):
-        """Emit separate @en and @fr RDF literals for a bilingual string or list field."""
+    def _add_bilingual_triples(
+            self, g, subject, predicate, value, replace=True):
+        """Emit separate @en and @fr RDF literals for a bilingual
+        string or list field."""
         if not isinstance(value, dict):
             return
 
@@ -108,7 +114,8 @@ class CanadaCroissantProfile(CroissantProfile):
             items = raw if isinstance(raw, list) else [raw]
             for item in items:
                 if isinstance(item, str) and item.strip():
-                    triples.append((subject, predicate, Literal(item.strip(), lang=lang)))
+                    triples.append((subject, predicate,
+                                    Literal(item.strip(), lang=lang)))
 
         if not triples:
             return
@@ -126,7 +133,8 @@ class CanadaCroissantProfile(CroissantProfile):
         # Croissant 1.1 for multilingual name & description
         # https://github.com/mlcommons/croissant/blob/main/python/mlcroissant/mlcroissant/_src/tests/graphs/1.1/multilingual_fields/metadata.json
         g.remove((dataset_ref, DCT.conformsTo, None))
-        g.add((dataset_ref, DCT.conformsTo, Literal("http://mlcommons.org/croissant/1.1")))
+        g.add((dataset_ref, DCT.conformsTo,
+               Literal("http://mlcommons.org/croissant/1.1")))
 
         # Map title_translated to SCHEMA.name (required)
         self._add_bilingual_triples(
@@ -174,7 +182,10 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add((pub_node, RDF.type, SCHEMA.Organization))
             self._add_bilingual_triples(g, pub_node, SCHEMA.name, org_pub)
 
-            email = dataset_dict.get("maintainer_email") or dataset_dict.get("author_email")
+            email = (
+                dataset_dict.get("maintainer_email")
+                or dataset_dict.get("author_email")
+            )
             if email:
                 g.remove((pub_node, SCHEMA.email, None))
                 g.add((pub_node, SCHEMA.email, Literal(email)))
@@ -182,11 +193,12 @@ class CanadaCroissantProfile(CroissantProfile):
             site_url = (config.get("ckan.site_url") or "").rstrip("/")
             if site_url and org_slug:
                 g.remove((pub_node, SCHEMA.url, None))
-                g.add((pub_node, SCHEMA.url, Literal(f"{site_url}/organization/{org_slug}")))
+                g.add((pub_node, SCHEMA.url,
+                       Literal(f"{site_url}/organization/{org_slug}")))
 
             g.add((dataset_ref, SCHEMA.publisher, pub_node))
 
-        # Map creator to SCHEMA.creator (required), fallback to publisher if empty
+        # Map creator to SCHEMA.creator (required), fallback to publisher
         for old_creator in list(g.objects(dataset_ref, SCHEMA.creator)):
             if old_creator != pub_node:
                 g.remove((old_creator, None, None))
@@ -204,28 +216,46 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map contributor to SCHEMA.contributor (optional)
         contrib_dict = dataset_dict.get("contributor")
-        if contrib_dict and any(contrib_dict.get(lang) for lang in ("en", "fr")):
+        if (
+                contrib_dict
+                and any(contrib_dict.get(lang) for lang in ("en", "fr"))
+        ):
             c_node = BNode()
             g.add((c_node, RDF.type, SCHEMA.Organization))
-            self._add_bilingual_triples(g, c_node, SCHEMA.name, contrib_dict, replace=False)
+            self._add_bilingual_triples(g, c_node, SCHEMA.name,
+                                        contrib_dict, replace=False)
             g.add((dataset_ref, SCHEMA.contributor, c_node))
 
         # Map credit to SCHEMA.contributor (optional)
         credits = dataset_dict.get("credit") or []
         if isinstance(credits, str):
-            credits = json.loads(credits) if credits.strip().startswith("[") else [credits]
+            credits = (
+                json.loads(credits)
+                if credits.strip().startswith("[")
+                else [credits]
+            )
         elif isinstance(credits, dict):
             credits = [credits]
 
         for credit_item in credits:
-            credit_dict = credit_item.get("credit_name") if isinstance(credit_item, dict) else credit_item
-            if credit_dict and any(isinstance(v, str) and v.strip() for v in credit_dict.values()):
+            credit_dict = (
+                credit_item.get("credit_name")
+                if isinstance(credit_item, dict)
+                else credit_item
+            )
+            if (
+                credit_dict
+                and any(isinstance(v, str) and v.strip()
+                        for v in credit_dict.values())
+            ):
                 cr_node = BNode()
                 g.add((cr_node, RDF.type, SCHEMA.Organization))
-                self._add_bilingual_triples(g, cr_node, SCHEMA.name, credit_dict)
+                self._add_bilingual_triples(g, cr_node, SCHEMA.name,
+                                            credit_dict)
                 g.add((dataset_ref, SCHEMA.contributor, cr_node))
 
-        # Map maintainer_contact_form or contact_information to SCHEMA.ContactPoint
+        # Map maintainer_contact_form or contact_information
+        # to SCHEMA.ContactPoint
         for old_cp in list(g.objects(dataset_ref, SCHEMA.contactPoint)):
             for old_addr in list(g.objects(old_cp, SCHEMA.address)):
                 g.remove((old_addr, None, None))
@@ -252,14 +282,19 @@ class CanadaCroissantProfile(CroissantProfile):
         if dataset_dict.get("date_published"):
             g.remove((dataset_ref, SCHEMA.datePublished, None))
             iso_pub = dataset_dict["date_published"].strip().replace(" ", "T")
-            g.add((dataset_ref, SCHEMA.datePublished, Literal(iso_pub, datatype=XSD.dateTime)))
+            g.add((dataset_ref, SCHEMA.datePublished,
+                   Literal(iso_pub, datatype=XSD.dateTime)))
 
         # Map date_modified to SCHEMA.dateModified (ISO 8601)
-        mod_date = dataset_dict.get("date_modified") or dataset_dict.get("federated_date_modified")
+        mod_date = (
+            dataset_dict.get("date_modified")
+            or dataset_dict.get("federated_date_modified")
+        )
         if mod_date:
             g.remove((dataset_ref, SCHEMA.dateModified, None))
             iso_mod = mod_date.strip().replace(" ", "T")
-            g.add((dataset_ref, SCHEMA.dateModified, Literal(iso_mod, datatype=XSD.dateTime)))
+            g.add((dataset_ref, SCHEMA.dateModified,
+                   Literal(iso_mod, datatype=XSD.dateTime)))
 
         # Map date_expires to SCHEMA.expires (ISO 8601)
         if dataset_dict.get("date_expires"):
@@ -270,9 +305,11 @@ class CanadaCroissantProfile(CroissantProfile):
         start = dataset_dict.get("time_period_coverage_start")
         end = dataset_dict.get("time_period_coverage_end")
         if start and end:
-            g.add((dataset_ref, SCHEMA.temporalCoverage, Literal(f"{start}/{end}")))
+            g.add((dataset_ref, SCHEMA.temporalCoverage,
+                   Literal(f"{start}/{end}")))
         elif start:
-            g.add((dataset_ref, SCHEMA.temporalCoverage, Literal(f"{start}/..")))
+            g.add((dataset_ref, SCHEMA.temporalCoverage,
+                   Literal(f"{start}/..")))
 
         # Map dataset-level inLanguage to SCHEMA.inLanguage
         bilingual_fields = (
@@ -280,21 +317,27 @@ class CanadaCroissantProfile(CroissantProfile):
             dataset_dict.get("notes_translated"),
         )
         resource_langs = {
-            lang for res in dataset_dict.get("resources") or [] for lang in (res.get("language") or [])
+            lang for res in dataset_dict.get("resources") or []
+            for lang in (res.get("language") or [])
         }
 
         g.remove((dataset_ref, SCHEMA.inLanguage, None))
         for lang_code in ("en", "fr"):
-            if lang_code in resource_langs or any(field.get(lang_code) for field in bilingual_fields):
+            if (
+                lang_code in resource_langs
+                or any(field.get(lang_code) for field in bilingual_fields)
+            ):
                 g.add((dataset_ref, SCHEMA.inLanguage, Literal(lang_code)))
 
         # Map frequency to CR.isLiveDataset
         frequency = (dataset_dict.get("frequency") or "").strip().lower()
-        non_live_frequencies = {"as_needed", "irregular", "not_planned", "unknown", ""}
+        non_live_frequencies = {"as_needed", "irregular",
+                                "not_planned", "unknown", ""}
         is_live = frequency not in non_live_frequencies
 
         g.remove((dataset_ref, CR.isLiveDataset, None))
-        g.add((dataset_ref, CR.isLiveDataset, Literal(is_live, datatype=XSD.boolean)))
+        g.add((dataset_ref, CR.isLiveDataset,
+               Literal(is_live, datatype=XSD.boolean)))
 
         # Map subject and topic_category to SCHEMA.about
         for field_key in ("subject", "topic_category"):
@@ -304,46 +347,61 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map collection to SCHEMA.genre
         if dataset_dict.get("collection"):
-            g.add((dataset_ref, SCHEMA.genre, Literal(str(dataset_dict["collection"]))))
+            g.add((dataset_ref, SCHEMA.genre,
+                   Literal(str(dataset_dict["collection"]))))
 
         # Map audience to SCHEMA.audience
         audiences = dataset_dict.get("audience") or []
         if audiences:
             aud_node = URIRef(f"{dataset_ref}#audience")
             g.add((aud_node, RDF.type, SCHEMA.Audience))
-            aud_str = ", ".join(audiences) if isinstance(audiences, list) else str(audiences)
+            aud_str = (
+                ", ".join(audiences)
+                if isinstance(audiences, list)
+                else str(audiences)
+            )
             g.add((aud_node, SCHEMA.audienceType, Literal(aud_str)))
             g.add((dataset_ref, SCHEMA.audience, aud_node))
 
         # Map restrictions to SCHEMA.conditionsOfAccess
         restrictions = dataset_dict.get("restrictions")
         if restrictions:
-            g.add((dataset_ref, SCHEMA.conditionsOfAccess, Literal(restrictions)))
+            g.add((dataset_ref, SCHEMA.conditionsOfAccess,
+                   Literal(restrictions)))
 
         # Map series (series_name, series_id) to SCHEMA.isPartOf
         series_name = dataset_dict.get("data_series_name")
         series_id = dataset_dict.get("data_series_issue_identification")
-        if (series_name and series_name.get("en") and series_name.get("fr")) or (series_id and series_id.get("en") and series_id.get("fr")):
+        if (
+            (series_name and series_name.get("en") and series_name.get("fr"))
+            or (series_id and series_id.get("en") and series_id.get("fr"))
+        ):
             series_node = BNode()
             g.add((series_node, RDF.type, SCHEMA.CreativeWorkSeries))
             if series_name:
-                self._add_bilingual_triples(g, series_node, SCHEMA.name, series_name)
+                self._add_bilingual_triples(g, series_node,
+                                            SCHEMA.name, series_name)
             if series_id:
-                self._add_bilingual_triples(g, series_node, SCHEMA.issueNumber, series_id)
+                self._add_bilingual_triples(g, series_node,
+                                            SCHEMA.issueNumber, series_id)
             g.add((dataset_ref, SCHEMA.isPartOf, series_node))
 
         # Map isbn to SCHEMA.isbn
         if dataset_dict.get("isbn"):
-            g.add((dataset_ref, SCHEMA.isbn, Literal(str(dataset_dict["isbn"]))))
+            g.add((dataset_ref, SCHEMA.isbn,
+                   Literal(str(dataset_dict["isbn"]))))
 
         # Map issn to SCHEMA.issn
         if dataset_dict.get("issn"):
-            g.add((dataset_ref, SCHEMA.issn, Literal(str(dataset_dict["issn"]))))
+            g.add((dataset_ref, SCHEMA.issn,
+                   Literal(str(dataset_dict["issn"]))))
 
         # Map program_page_url (fallback url) to SCHEMA.sameAs
         g.remove((dataset_ref, SCHEMA.sameAs, None))
+
         def _parse_dict(value):
-            """Convert a dictionary, JSON string, or Python literal string into a dict."""
+            """Convert a dictionary, JSON string, or Python literal string
+            into a dict."""
             if isinstance(value, dict):
                 return value
             if isinstance(value, str) and value.strip():
@@ -355,16 +413,25 @@ class CanadaCroissantProfile(CroissantProfile):
                     except (ValueError, SyntaxError, TypeError):
                         continue
             return {}
-        ext_urls = _parse_dict(dataset_dict.get("program_page_url")) or _parse_dict(dataset_dict.get("url"))
+
+        ext_urls = (
+            _parse_dict(dataset_dict.get("program_page_url"))
+            or _parse_dict(dataset_dict.get("url"))
+        )
         if ext_urls:
-            self._add_bilingual_triples(g, dataset_ref, SCHEMA.sameAs, ext_urls)
+            self._add_bilingual_triples(g, dataset_ref,
+                                        SCHEMA.sameAs, ext_urls)
 
         # Map doi to SCHEMA.sameAs
         doi = (dataset_dict.get("digital_object_identifier") or "").strip()
         if doi:
             if doi.lower().startswith("doi:"):
                 doi = doi[4:].strip()
-            doi_uri = doi if doi.startswith("http") else f"https://doi.org/{doi.lstrip('/')}"
+            doi_uri = (
+                doi
+                if doi.startswith("http")
+                else f"https://doi.org/{doi.lstrip('/')}"
+            )
             g.add((dataset_ref, SCHEMA.sameAs, Literal(doi_uri)))
 
         # Map Resources as SCHEMA.distribution
@@ -388,17 +455,23 @@ class CanadaCroissantProfile(CroissantProfile):
                 g.add((res_ref, SCHEMA.name, Literal(res_en_name)))
             if res_fr_name:
                 g.remove((res_ref, SCHEMA.alternateName, None))
-                g.add((res_ref, SCHEMA.alternateName, Literal(res_fr_name, lang="fr")))
+                g.add((res_ref, SCHEMA.alternateName,
+                       Literal(res_fr_name, lang="fr")))
 
             # Map mimetype to SCHEMA.encodingFormat
             res_format = resource.get("format", "").strip().upper()
-            mimetype = resource.get("mimetype") or self._get_format_mimetype_map(res_format) or "application/octet-stream"
+            mimetype = (
+                resource.get("mimetype")
+                or self._get_format_mimetype_map(res_format)
+                or "application/octet-stream"
+            )
             g.remove((res_ref, SCHEMA.encodingFormat, None))
             g.add((res_ref, SCHEMA.encodingFormat, Literal(mimetype)))
 
             # Map character_set to SCHEMA.encoding
             if resource.get("character_set"):
-                g.add((res_ref, SCHEMA.encoding, Literal(resource["character_set"])))
+                g.add((res_ref, SCHEMA.encoding,
+                       Literal(resource["character_set"])))
 
             # Map hash to CR.sha256 or CR.md5
             res_hash = resource.get("hash")
@@ -411,10 +484,11 @@ class CanadaCroissantProfile(CroissantProfile):
                 elif len(res_hash) == 32:
                     g.add((res_ref, CR.md5, Literal(res_hash)))
             else:
-                # if no hash is provided, assume that resource is maintained at the endpoint
+                # if no hash is provided, assume that resource is
+                # maintained at the endpoint
                 g.remove((dataset_ref, CR.isLiveDataset, None))
-                g.add((dataset_ref, CR.isLiveDataset, Literal(True, datatype=XSD.boolean)))
-
+                g.add((dataset_ref, CR.isLiveDataset,
+                       Literal(True, datatype=XSD.boolean)))
 
             # Map language to SCHEMA.inLanguage
             g.remove((res_ref, SCHEMA.inLanguage, None))
@@ -455,7 +529,11 @@ class CanadaCroissantProfile(CroissantProfile):
 
         en, fr = {}, {}
         if data_dict:
-            contact = json.loads(data_dict) if isinstance(data_dict, str) else data_dict
+            contact = (
+                json.loads(data_dict)
+                if isinstance(data_dict, str)
+                else data_dict
+            )
             en = v if isinstance(v := contact.get("en"), dict) else {}
             fr = v if isinstance(v := contact.get("fr"), dict) else {}
 
@@ -546,7 +624,8 @@ class CanadaCroissantProfile(CroissantProfile):
         return mapping.get(format, "")
 
     def _recordset_graph(self, dataset_ref, resource_ref, resource_dict):
-        """Map resource Data Dictionary to MLCroissant 1.1 compliant JSON-LD."""
+        """Map resource Data Dictionary to MLCroissant 1.1
+        compliant JSON-LD."""
         res_id = resource_dict.get("id")
         if not res_id or (
             not asbool(resource_dict.get("datastore_active"))
@@ -593,8 +672,10 @@ class CanadaCroissantProfile(CroissantProfile):
                 if count_val >= 0:
                     count_ref = BNode()
                     self.g.add((count_ref, RDF.type, CR.Field))
-                    self.g.add((count_ref, SCHEMA.name, Literal(f"{res_id}/records/count")))
-                    self.g.add((count_ref, CR.value, Literal(count_val, datatype=XSD.integer)))
+                    self.g.add((count_ref, SCHEMA.name,
+                                Literal(f"{res_id}/records/count")))
+                    self.g.add((count_ref, CR.value,
+                                Literal(count_val, datatype=XSD.integer)))
                     self.g.add((count_ref, CR.dataType, SCHEMA.Integer))
                     self.g.add((recordset_ref, CR.annotation, count_ref))
 
@@ -642,7 +723,8 @@ class CanadaCroissantProfile(CroissantProfile):
             if field_type := CROISSANT_FIELD_TYPES.get(lookup_type):
                 self.g.add((field_ref, CR.dataType, field_type))
                 if is_array:
-                    self.g.add((field_ref, CR.isArray, Literal(True, datatype=XSD.boolean)))
+                    self.g.add((field_ref, CR.isArray,
+                                Literal(True, datatype=XSD.boolean)))
 
             # Map primary/unique keys to CR.key
             schema_meta = field.get("schema") or {}
