@@ -1,7 +1,9 @@
 import ast
 import json
-from rdflib import Literal, Namespace, URIRef, BNode
-from rdflib.namespace import DCTERMS as DCT, RDF, XSD
+from typing_extensions import Any, Self
+from typing import Optional, Union
+from rdflib import BNode, Graph, Literal, Namespace, RDF, URIRef, XSD
+from rdflib.namespace._DCTERMS import DCTERMS as DCT
 from ckan.plugins.toolkit import asbool, config, get_action
 from ckanext.dcat.profiles.croissant import (
     CROISSANT_FIELD_TYPES as BASE_FIELD_TYPES,
@@ -56,11 +58,11 @@ class CanadaCroissantProfile(CroissantProfile):
     """Map bilingual ckanext-fluent and custom scheming fields to
     MLCroissant 1.1 compliant JSON-LD."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self: Self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         orig_serialize = self.g.serialize
 
-        def custom_serialize(*s_args, **s_kwargs):
+        def custom_serialize(*s_args: Any, **s_kwargs: Any) -> Any:
             result = orig_serialize(*s_args, **s_kwargs)
             if isinstance(result, bytes):
                 result = result.decode("utf-8")
@@ -72,7 +74,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
         self.g.serialize = custom_serialize
 
-    def _normalize_croissant_jsonld(self, node):
+    def _normalize_croissant_jsonld(self: Self, node: Any) -> Any:
         """
          - unwraps non-language-tagged @value/@type literals into strings
          - preserves @language tags on properties like issueNumber/keywords
@@ -96,7 +98,13 @@ class CanadaCroissantProfile(CroissantProfile):
         return node
 
     def _add_bilingual_triples(
-            self, g, subject, predicate, value, replace=True):
+        self: Self,
+        g: Graph,
+        subject: Union[URIRef, BNode],
+        predicate: URIRef,
+        value: object,
+        replace: bool = True,
+    ) -> None:
         """Emit separate @en and @fr RDF literals for a bilingual
         string or list field."""
         if not isinstance(value, dict):
@@ -124,7 +132,11 @@ class CanadaCroissantProfile(CroissantProfile):
         for triple in triples:
             g.add(triple)
 
-    def graph_from_dataset(self, dataset_dict, dataset_ref):
+    def graph_from_dataset(
+            self: Self,
+            dataset_dict: dict[str, Any],
+            dataset_ref: Union[URIRef, BNode],
+    ) -> None:
         org_slug = (dataset_dict.get("organization") or {}).get("name")
 
         super().graph_from_dataset(dataset_dict, dataset_ref)
@@ -399,7 +411,7 @@ class CanadaCroissantProfile(CroissantProfile):
         # Map program_page_url (fallback url) to SCHEMA.sameAs
         g.remove((dataset_ref, SCHEMA.sameAs, None))
 
-        def _parse_dict(value):
+        def _parse_dict(value: object) -> dict[str, Any]:
             """Convert a dictionary, JSON string, or Python literal string
             into a dict."""
             if isinstance(value, dict):
@@ -523,7 +535,13 @@ class CanadaCroissantProfile(CroissantProfile):
             g.remove((dataset_ref, CR.citeAs, None))
             g.add((dataset_ref, CR.citeAs, Literal(cite_as)))
 
-    def _add_contact(self, g, dataset_ref, data_dict, fallback=None):
+    def _add_contact(
+        self: Self,
+        g: Graph,
+        dataset_ref: Union[URIRef, BNode],
+        data_dict: object,
+        fallback: Optional[object] = None,
+    ) -> None:
         if not data_dict and not fallback:
             return
 
@@ -608,7 +626,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
         g.add((dataset_ref, SCHEMA.contactPoint, cp_node))
 
-    def _get_format_mimetype_map(self, format):
+    def _get_format_mimetype_map(self: Self, format: Optional[str]) -> str:
         """Map format to mimetype using canada_resource_format preset."""
         if not format:
             return ""
@@ -623,7 +641,12 @@ class CanadaCroissantProfile(CroissantProfile):
                 mapping[val] = mime
         return mapping.get(format, "")
 
-    def _recordset_graph(self, dataset_ref, resource_ref, resource_dict):
+    def _recordset_graph(
+        self: Self,
+        dataset_ref: Union[URIRef, BNode],
+        resource_ref: Union[URIRef, BNode],
+        resource_dict: dict[str, Any],
+    ) -> None:
         """Map resource Data Dictionary to MLCroissant 1.1
         compliant JSON-LD."""
         res_id = resource_dict.get("id")
