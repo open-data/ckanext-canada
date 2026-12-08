@@ -453,6 +453,7 @@ class CanadaCroissantProfile(CroissantProfile):
         if not data_dict and not fallback:
             return
 
+        en, fr = {}, {}
         if data_dict:
             contact = json.loads(data_dict) if isinstance(data_dict, str) else data_dict
             en = v if isinstance(v := contact.get("en"), dict) else {}
