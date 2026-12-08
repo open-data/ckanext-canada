@@ -257,6 +257,9 @@ resources:
         importing boolean NOT NULL := (SELECT EXISTS (SELECT 1 FROM datastore_app_context WHERE 'recombinant_import' = ANY(flags)));
         sequence_name text := {sequence_name};
         sequence_modulo_offset int := {sequence_modulo_offset};
+        revisions_table text;
+        historical_id bigint;
+        historical_deleted boolean;
       BEGIN
         -- NOTE: always require primary keys
         errors := errors || required_error(NEW.reference_number, 'reference_number');
@@ -285,8 +288,26 @@ resources:
              AND sequence_modulo_offset IS NOT NULL
              AND TG_OP = 'INSERT'
           THEN
-            NEW._id := nextval(sequence_name) * 100 + 99;
-            NEW._id := NEW._id - (NEW._id - sequence_modulo_offset) % 97;
+            -- try to restore _id from revisions history if latest is deleted
+            revisions_table := TG_TABLE_NAME || '__revisions';
+
+            EXECUTE format(
+              'SELECT original_open_canada_id, deleted
+                FROM %I
+                WHERE reference_number = $1
+                ORDER BY revision_number DESC
+                LIMIT 1',
+              revisions_table
+            )
+            INTO historical_id, historical_deleted
+            USING NEW.reference_number;
+
+            IF historical_deleted IS TRUE THEN
+              NEW._id := historical_id;
+            ELSE
+              NEW._id := nextval(sequence_name) * 100 + 99;
+              NEW._id := NEW._id - (NEW._id - sequence_modulo_offset) % 97;
+            END IF;
           END IF;
           RETURN NEW;
         END IF;
