@@ -1,7 +1,6 @@
 import ast
 import json
-from typing_extensions import Any, Self
-from typing import Optional, Union
+from typing import Any, Optional, Union
 from rdflib import BNode, Graph, Literal, Namespace, RDF, URIRef, XSD
 from rdflib.namespace._DCTERMS import DCTERMS as DCT
 from ckan.plugins.toolkit import asbool, config, get_action
@@ -58,8 +57,9 @@ class CanadaCroissantProfile(CroissantProfile):
     """Map bilingual ckanext-fluent and custom scheming fields to
     MLCroissant 1.1 compliant JSON-LD."""
 
-    def __init__(self: Self, *args: object, **kwargs: object) -> None:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+
         orig_serialize = self.g.serialize
 
         def custom_serialize(*s_args: Any, **s_kwargs: Any) -> Any:
@@ -74,7 +74,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
         self.g.serialize = custom_serialize
 
-    def _normalize_croissant_jsonld(self: Self, node: Any) -> Any:
+    def _normalize_croissant_jsonld(self, node: Any) -> Any:
         """
          - unwraps non-language-tagged @value/@type literals into strings
          - preserves @language tags on properties like issueNumber/keywords
@@ -98,7 +98,7 @@ class CanadaCroissantProfile(CroissantProfile):
         return node
 
     def _add_bilingual_triples(
-        self: Self,
+        self,
         g: Graph,
         subject: Union[URIRef, BNode],
         predicate: URIRef,
@@ -133,7 +133,7 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add(triple)
 
     def graph_from_dataset(
-            self: Self,
+            self,
             dataset_dict: dict[str, Any],
             dataset_ref: Union[URIRef, BNode],
     ) -> None:
@@ -183,9 +183,9 @@ class CanadaCroissantProfile(CroissantProfile):
 
         if org_title and " | " in org_title:
             org_en, _, org_fr = org_title.partition(" | ")
-            org_pub = {"en": org_en.strip(), "fr": org_fr.strip()}
+            org_pub = {"en": org_en.strip(), "fr": org_fr.strip()}  or {}
         else:
-            org_pub = dataset_dict.get("org_title_at_publication")
+            org_pub = dataset_dict.get("org_title_at_publication") or {}
 
         pub_node = None
         if org_pub or org_title:
@@ -255,11 +255,10 @@ class CanadaCroissantProfile(CroissantProfile):
                 if isinstance(credit_item, dict)
                 else credit_item
             )
-            if (
-                credit_dict
-                and any(isinstance(v, str) and v.strip()
-                        for v in credit_dict.values())
-            ):
+            has_credit = isinstance(credit_dict, dict) and any(
+                isinstance(v, str) and v.strip() for v in credit_dict.values()
+            )
+            if has_credit:
                 cr_node = BNode()
                 g.add((cr_node, RDF.type, SCHEMA.Organization))
                 self._add_bilingual_triples(g, cr_node, SCHEMA.name,
@@ -274,7 +273,7 @@ class CanadaCroissantProfile(CroissantProfile):
             g.remove((old_cp, None, None))
         g.remove((dataset_ref, SCHEMA.contactPoint, None))
 
-        contact_information = dataset_dict.get("contact_information")
+        contact_information = dataset_dict.get("contact_information") or {}
         maintainer_contact_form = dataset_dict.get("maintainer_contact_form")
         self._add_contact(
             g, dataset_ref,
@@ -325,8 +324,8 @@ class CanadaCroissantProfile(CroissantProfile):
 
         # Map dataset-level inLanguage to SCHEMA.inLanguage
         bilingual_fields = (
-            dataset_dict.get("title_translated"),
-            dataset_dict.get("notes_translated"),
+            dataset_dict.get("title_translated") or {},
+            dataset_dict.get("notes_translated") or {},
         )
         resource_langs = {
             lang for res in dataset_dict.get("resources") or []
@@ -536,11 +535,11 @@ class CanadaCroissantProfile(CroissantProfile):
             g.add((dataset_ref, CR.citeAs, Literal(cite_as)))
 
     def _add_contact(
-        self: Self,
+        self,
         g: Graph,
         dataset_ref: Union[URIRef, BNode],
-        data_dict: object,
-        fallback: Optional[object] = None,
+        data_dict: dict[str, Any],
+        fallback: Optional[Any] = None,
     ) -> None:
         if not data_dict and not fallback:
             return
@@ -552,8 +551,8 @@ class CanadaCroissantProfile(CroissantProfile):
                 if isinstance(data_dict, str)
                 else data_dict
             )
-            en = v if isinstance(v := contact.get("en"), dict) else {}
-            fr = v if isinstance(v := contact.get("fr"), dict) else {}
+            en = contact.get("en") or {}
+            fr = contact.get("fr") or {}
 
         fb_en = fallback.get("en") if isinstance(fallback, dict) else None
         fb_fr = fallback.get("fr") if isinstance(fallback, dict) else None
@@ -626,13 +625,13 @@ class CanadaCroissantProfile(CroissantProfile):
 
         g.add((dataset_ref, SCHEMA.contactPoint, cp_node))
 
-    def _get_format_mimetype_map(self: Self, format: Optional[str]) -> str:
+    def _get_format_mimetype_map(self, format: Optional[str]) -> str:
         """Map format to mimetype using canada_resource_format preset."""
         if not format:
             return ""
 
         preset = scheming_get_preset("canada_resource_format")
-        choices = preset.get("choices", [])
+        choices = preset.get("choices") if preset else []
         mapping = {}
         for choice in choices:
             val = (choice.get("value") or "").strip().upper()
@@ -642,7 +641,7 @@ class CanadaCroissantProfile(CroissantProfile):
         return mapping.get(format, "")
 
     def _recordset_graph(
-        self: Self,
+        self,
         dataset_ref: Union[URIRef, BNode],
         resource_ref: Union[URIRef, BNode],
         resource_dict: dict[str, Any],
