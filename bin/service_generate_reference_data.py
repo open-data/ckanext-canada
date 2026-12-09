@@ -17,10 +17,15 @@ import re
 import csv
 import json
 import requests
+import sys
 
+VERSION_MATCH = re.compile(r'(?i)^v(\d+)$')
 
 ORG_LIST_URI = 'https://open.canada.ca/data/api/action/organization_list'
-RELEASE_URI = 'https://api.github.com/repos/gcperformance/service-data/releases/latest'
+RELEASE_URI = {
+    1: 'https://api.github.com/repos/gcperformance/service-data/releases/latest',
+    2: None,
+}
 
 SERVICE_ID_OUTPUT_FILE = os.path.join(
     os.path.split(__file__)[0],
@@ -37,9 +42,18 @@ REQUEST_HEADERS = {'User-Agent': 'CKAN/open-gov/service/gen_ref_data'}
 WHITE_SPACE_SUBS = re.compile(r'[\xa0\s]+')
 TIMESTAMP_MATCH = re.compile(r'^Timestamp:')
 
-ORG_VARIANTS_FILENAME = 'org_var.csv'
-PROGRAM_IDS_FILENAME = 'program_list.csv'
-SERVICE_IDS_FILENAME = 'sid_registry.csv'
+ORG_VARIANTS_FILENAME = {
+    1: 'org_var.csv',
+    2: 'https://raw.githubusercontent.com/gcperformance/utilities/refs/heads/master/goc-org-variants.csv',
+}
+PROGRAM_IDS_FILENAME = {
+    1: 'program_list.csv',
+    2: 'https://raw.githubusercontent.com/gcperformance/utilities/refs/heads/master/goc-service-program.csv',
+}
+SERVICE_IDS_FILENAME = {
+    1: 'sid_registry.csv',
+    2: 'https://raw.githubusercontent.com/gcperformance/utilities/refs/heads/master/goc-service-id-registry.csv',
+}
 
 NOT_IN_USE = 'id not used'
 
@@ -53,7 +67,7 @@ def _clean_intake_text(text: str) -> str:
     return text.strip()
 
 
-def _generate_data():
+def _generate_data(version: int):
     """
     Generate the reference data for Service Inventory
 
@@ -78,18 +92,24 @@ def _generate_data():
     org_variants_uri = None
     program_ids_uri = None
     service_ids_uri = None
-    with requests.get(RELEASE_URI, stream=False) as response:
-        release_assets = response.json()['assets']
-        for f in release_assets:
-            if f['name'] == ORG_VARIANTS_FILENAME:
-                org_variants_uri = f['browser_download_url']
-                continue
-            if f['name'] == PROGRAM_IDS_FILENAME:
-                program_ids_uri = f['browser_download_url']
-                continue
-            if f['name'] == SERVICE_IDS_FILENAME:
-                service_ids_uri = f['browser_download_url']
-                continue
+    release_uri = RELEASE_URI[version]
+    if release_uri:
+        with requests.get(release_uri, stream=False) as response:
+            release_assets = response.json()['assets']
+            for f in release_assets:
+                if f['name'] == ORG_VARIANTS_FILENAME[version]:
+                    org_variants_uri = f['browser_download_url']
+                    continue
+                if f['name'] == PROGRAM_IDS_FILENAME[version]:
+                    program_ids_uri = f['browser_download_url']
+                    continue
+                if f['name'] == SERVICE_IDS_FILENAME[version]:
+                    service_ids_uri = f['browser_download_url']
+                    continue
+    else:
+        org_variants_uri = ORG_VARIANTS_FILENAME[version]
+        program_ids_uri = PROGRAM_IDS_FILENAME[version]
+        service_ids_uri = SERVICE_IDS_FILENAME[version]
     assert org_variants_uri
     assert program_ids_uri
     assert service_ids_uri
@@ -98,8 +118,9 @@ def _generate_data():
     org_id_abbr_map = {}
     with requests.get(org_variants_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
+        delimiter = ';' if version == 1 else ','
         c = csv.DictReader(response.iter_lines(decode_unicode=True),
-                           delimiter=';')
+                           delimiter=delimiter)
 
         assert 'org_name_variant' in c.fieldnames
         assert 'org_id' in c.fieldnames
@@ -122,9 +143,11 @@ def _generate_data():
     program_id_map = {}
     with requests.get(program_ids_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
+        delimiter = ';' if version == 1 else ','
         c = csv.DictReader(response.iter_lines(decode_unicode=True),
-                           delimiter=';')
+                           delimiter=delimiter)
 
+        # FIXME: need org_id, program_en, program_fr
         assert 'org_id' in c.fieldnames
         assert 'program_id' in c.fieldnames
         assert 'latest_valid_fy' in c.fieldnames
@@ -188,8 +211,9 @@ def _generate_data():
     service_id_map = {}
     with requests.get(service_ids_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
+        delimiter = ','
         c = csv.DictReader(response.iter_lines(decode_unicode=True),
-                           delimiter=',')
+                           delimiter=delimiter)
 
         # TODO: reimplement fiscal years
         assert 'service_id' in c.fieldnames
@@ -266,4 +290,12 @@ def _generate_data():
 
 
 if __name__ == '__main__':
-    _generate_data()
+    version = VERSION_MATCH.match(sys.argv[1])
+    if not version:
+        raise Exception('Must provide a version: v1 | v2')
+    else:
+        version = int(version.group(1))
+    if version > 2:
+        raise Exception('Only supports versions 1-2')
+    print('Executing v%s generation code...' % version)
+    _generate_data(version)

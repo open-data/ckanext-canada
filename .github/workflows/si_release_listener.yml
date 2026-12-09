@@ -14,7 +14,7 @@ jobs:
       - name: Run Ref Data Generation
         run: |
           cd bin;
-          python service_generate_reference_data.py;
+          python service_generate_reference_data.py v1;
 
       - name: Create Pull Request
         id: crpr
