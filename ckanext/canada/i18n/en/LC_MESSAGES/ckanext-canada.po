@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  CKAN\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 14:56+0000\n"
+"POT-Creation-Date: 2026-12-09 15:03+0000\n"
 "PO-Revision-Date: 2014-01-23 13:04+0000\n"
 "Last-Translator: Sean Hammond <sean.hammond@okfn.org>\n"
 "Language: en\n"
@@ -2621,8 +2621,8 @@ msgstr ""
 
 #: ckanext/canada/templates/admin/demo.html:72
 msgid ""
-"Demo how this Proactive Disclosure type uses a special Revsions feature. "
-"Show how updating records creates revisions."
+"Demo how this Proactive Disclosure type uses a special Revisions feature."
+" Show how updating records creates revisions."
 msgstr ""
 
 #: ckanext/canada/templates/admin/demo.html:73
@@ -4735,4 +4735,11 @@ msgstr ""
 #: ckanext/canada/templates/xloader/resource_data.html:8
 msgid "Upload to DataStore"
 msgstr ""
+
+#~ msgid ""
+#~ "Demo how this Proactive Disclosure type"
+#~ " uses a special Revsions feature. "
+#~ "Show how updating records creates "
+#~ "revisions."
+#~ msgstr ""
 
