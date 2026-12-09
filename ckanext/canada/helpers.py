@@ -31,6 +31,7 @@ from ckan.plugins.toolkit import (
 )
 from ckan.model import User, Package
 import ckan.model as model
+from ckanext.activity.model import Activity
 from ckan.model.license import License
 from ckan import plugins
 from ckan.lib.helpers import (
