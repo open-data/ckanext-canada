@@ -34,6 +34,8 @@ CROISSANT_FIELD_TYPES = {
     "date": SCHEMA.Date,
     "time": SCHEMA.Time,
     "timetz": SCHEMA.Time,
+    "time without time zone": SCHEMA.Time,
+    "time with time zone": SCHEMA.Time,
     "bool": SCHEMA.Boolean,
     "boolean": SCHEMA.Boolean,
     "int2": SCHEMA.Integer,
@@ -45,11 +47,11 @@ CROISSANT_FIELD_TYPES = {
     "varchar": SCHEMA.Text,
     "character varying": SCHEMA.Text,
     "char": SCHEMA.Text,
+    "bpchar": SCHEMA.Text,
     # ckanext-recombinant datastore_type keys
     "year": SCHEMA.Integer,
     "month": SCHEMA.Integer,
     "money": SCHEMA.Float,
-    "_text": SCHEMA.Text,
 }
 
 
@@ -81,9 +83,9 @@ class CanadaCroissantProfile(CroissantProfile):
         """
         if isinstance(node, dict):
             if (
-                "@value" in node and
-                "@language" not in node and
-                set(node.keys()) <= {"@value", "@type"}
+                "@value" in node
+                and "@language" not in node
+                and set(node.keys()) <= {"@value", "@type"}
             ):
                 return node["@value"]
             return {
@@ -310,7 +312,8 @@ class CanadaCroissantProfile(CroissantProfile):
         # Map date_expires to SCHEMA.expires (ISO 8601)
         if dataset_dict.get("date_expires"):
             iso_exp = dataset_dict["date_expires"].strip().replace(" ", "T")
-            g.add((dataset_ref, SCHEMA.expires, Literal(iso_exp)))
+            g.add((dataset_ref, SCHEMA.expires,
+                   Literal(iso_exp, datatype=XSD.dateTime)))
 
         # Map Temporal Coverage to SCHEMA.temporalCoverage
         start = dataset_dict.get("time_period_coverage_start")
@@ -449,6 +452,9 @@ class CanadaCroissantProfile(CroissantProfile):
         file_objects = {str(s): s for s in g.subjects(RDF.type, CR.FileObject)}
 
         for resource in dataset_dict.get("resources", []):
+            if not isinstance(resource, dict):
+                continue
+
             res_id = resource.get("id", "")
             res_ref = next(
                 (uri for s, uri in file_objects.items() if s.endswith(res_id)),
@@ -457,7 +463,7 @@ class CanadaCroissantProfile(CroissantProfile):
             res_type = resource.get("resource_type", "")
 
             # Map name_translated to SCHEMA.name and SCHEMA.alternateName
-            res_names = resource.get("name_translated")
+            res_names = resource.get("name_translated") or {}
             res_en_name = res_names.get("en") or res_names.get("en-t-fr")
             res_fr_name = res_names.get("fr") or res_names.get("fr-t-en")
 
@@ -740,8 +746,12 @@ class CanadaCroissantProfile(CroissantProfile):
                 or ""
             ).strip().lower()
             base_type = raw_type.split("(", 1)[0].strip()
-            is_array = base_type.startswith("_")
-            lookup_type = base_type.lstrip("_") if is_array else base_type
+            is_array = base_type.startswith("_") or base_type.endswith("[]")
+            lookup_type = (
+                base_type.removeprefix("_").removesuffix("[]").strip()
+                if is_array
+                else base_type
+            )
             if field_type := CROISSANT_FIELD_TYPES.get(lookup_type):
                 self.g.add((field_ref, CR.dataType, field_type))
                 if is_array:
