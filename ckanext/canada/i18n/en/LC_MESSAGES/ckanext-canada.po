@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  CKAN\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-27 13:00+0000\n"
+"POT-Creation-Date: 2026-12-09 14:56+0000\n"
 "PO-Revision-Date: 2014-01-23 13:04+0000\n"
 "Last-Translator: Sean Hammond <sean.hammond@okfn.org>\n"
 "Language: en\n"
@@ -133,44 +133,44 @@ msgstr ""
 msgid "Invalid business number"
 msgstr ""
 
-#: ckanext/canada/helpers.py:370 ckanext/canada/helpers.py:371
+#: ckanext/canada/helpers.py:403 ckanext/canada/helpers.py:404
 msgid "Treasury Board of Canada Secretariat"
 msgstr ""
 
-#: ckanext/canada/helpers.py:623 ckanext/canada/strings.py:14
+#: ckanext/canada/helpers.py:656 ckanext/canada/strings.py:14
 #: ckanext/canada/view.py:785
 msgid "Members not found"
 msgstr ""
 
-#: ckanext/canada/helpers.py:758
+#: ckanext/canada/helpers.py:791
 msgid "Data awaiting load to DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:759
+#: ckanext/canada/helpers.py:792
 msgid "Loading data into DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:760
+#: ckanext/canada/helpers.py:793
 msgid "Data loaded into DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:761
+#: ckanext/canada/helpers.py:794
 msgid "Failed to load data into DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:762
+#: ckanext/canada/helpers.py:795
 msgid "Data available in DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:763
+#: ckanext/canada/helpers.py:796
 msgid "Resource not active in DataStore"
 msgstr ""
 
-#: ckanext/canada/helpers.py:764
+#: ckanext/canada/helpers.py:797
 msgid "DataStore status unknown"
 msgstr ""
 
-#: ckanext/canada/helpers.py:843
+#: ckanext/canada/helpers.py:876
 #: ckanext/canada/templates/home/quick_links.html:65
 #: ckanext/canada/templates/package/snippets/package_type_label.html:16
 #: ckanext/canada/templates/scheming/package/snippets/package_form.html:30
@@ -180,7 +180,7 @@ msgstr ""
 msgid "Open Data"
 msgstr ""
 
-#: ckanext/canada/helpers.py:844
+#: ckanext/canada/helpers.py:877
 #: ckanext/canada/templates/home/quick_links.html:82
 #: ckanext/canada/templates/package/snippets/package_type_label.html:22
 #: ckanext/canada/templates/scheming/package/snippets/package_form.html:32
@@ -190,23 +190,23 @@ msgstr ""
 msgid "Open Information"
 msgstr ""
 
-#: ckanext/canada/helpers.py:856
+#: ckanext/canada/helpers.py:889
 #: ckanext/canada/templates/snippets/dataset_facets.html:27
 msgid "Request sent to data owner - awaiting response"
 msgstr ""
 
-#: ckanext/canada/helpers.py:860
+#: ckanext/canada/helpers.py:893
 #: ckanext/canada/templates/snippets/publish_facet.html:44
 msgid "Pending"
 msgstr ""
 
-#: ckanext/canada/helpers.py:861 ckanext/canada/templates/package/read.html:48
+#: ckanext/canada/helpers.py:894 ckanext/canada/templates/package/read.html:48
 #: ckanext/canada/templates/snippets/package_item.html:21
 #: ckanext/canada/templates/snippets/publish_facet.html:44
 msgid "Draft"
 msgstr ""
 
-#: ckanext/canada/helpers.py:878
+#: ckanext/canada/helpers.py:911
 #: ckanext/canada/templates/home/quick_links.html:152
 #: ckanext/canada/templates/package/snippets/package_type_label.html:20
 #: ckanext/canada/templates/package/snippets/package_type_label.html:26
@@ -215,25 +215,25 @@ msgstr ""
 msgid "Proactive Publication"
 msgstr ""
 
-#: ckanext/canada/helpers.py:907
+#: ckanext/canada/helpers.py:940
 #: ckanext/canada/templates/snippets/publish_facet.html:25
 msgid "Published"
 msgstr ""
 
-#: ckanext/canada/helpers.py:909
+#: ckanext/canada/helpers.py:942
 #: ckanext/canada/templates/snippets/publish_facet.html:34
 msgid "Scheduled"
 msgstr ""
 
-#: ckanext/canada/helpers.py:949
+#: ckanext/canada/helpers.py:982
 msgid "Registry Home"
 msgstr ""
 
-#: ckanext/canada/helpers.py:954
+#: ckanext/canada/helpers.py:987
 msgid "Open Government"
 msgstr ""
 
-#: ckanext/canada/helpers.py:957
+#: ckanext/canada/helpers.py:990
 #: ckanext/canada/templates/admin/publish_search.html:19
 #: ckanext/canada/templates/home/quick_links.html:123
 #: ckanext/canada/templates/organization/snippets/organization_search.html:8
@@ -978,6 +978,10 @@ msgid ""
 "applicable\""
 msgstr ""
 
+#: ckanext/canada/validators.py:739
+msgid "Expected Dictionary or JSON String"
+msgstr ""
+
 #: ckanext/canada/view.py:99
 msgid "<strong>Note</strong><br>{0} is now logged in"
 msgstr ""
@@ -1204,13 +1208,18 @@ msgstr ""
 #. SQL Trigger String for PD Type: demo_foreign_keys
 #. SQL Trigger String for PD Type: demo_sequence
 #. SQL Trigger String for PD Type: demo_info
+#. SQL Trigger String for PD Type: demo_revisions
+#. SQL Trigger String for PD Type: demo_vertical_template
 #: ckanext/canada/tables/adminaircraft.yaml:401
 #: ckanext/canada/tables/briefingt.yaml:361
 #: ckanext/canada/tables/contracts.yaml:2848
-#: ckanext/canada/tables/demo/foreign_keys.yaml:208
-#: ckanext/canada/tables/demo/foreign_keys.yaml:409
-#: ckanext/canada/tables/demo/id_sequence.yaml:297
-#: ckanext/canada/tables/demo/info_collection.yaml:326
+#: ckanext/canada/tables/demo/foreign_keys.yaml:222
+#: ckanext/canada/tables/demo/foreign_keys.yaml:425
+#: ckanext/canada/tables/demo/id_sequence.yaml:302
+#: ckanext/canada/tables/demo/info_collection.yaml:336
+#: ckanext/canada/tables/demo/revisions.yaml:323
+#: ckanext/canada/tables/demo/revisions.yaml:460
+#: ckanext/canada/tables/demo/vertical_template.yaml:307
 #: ckanext/canada/tables/grants.yaml:1590
 #: ckanext/canada/tables/hospitalityq.yaml:796
 #: ckanext/canada/tables/qpnotes.yaml:421
@@ -1264,9 +1273,12 @@ msgstr ""
 #. SQL Trigger String for PD Type: hospitalityq
 #. SQL Trigger String for PD Type: service
 #. SQL Trigger String for PD Type: demo_foreign_keys
+#. SQL Trigger String for PD Type: demo_revisions
 #: ckanext/canada/tables/ati.yaml:165 ckanext/canada/tables/ati.yaml:296
-#: ckanext/canada/tables/demo/foreign_keys.yaml:210
-#: ckanext/canada/tables/demo/foreign_keys.yaml:411
+#: ckanext/canada/tables/demo/foreign_keys.yaml:224
+#: ckanext/canada/tables/demo/foreign_keys.yaml:427
+#: ckanext/canada/tables/demo/revisions.yaml:325
+#: ckanext/canada/tables/demo/revisions.yaml:462
 #: ckanext/canada/tables/hospitalityq.yaml:798
 #: ckanext/canada/tables/service.yaml:1925
 #: ckanext/canada/tables/service.yaml:2893
@@ -1407,17 +1419,25 @@ msgstr ""
 #. SQL Trigger String for PD Type: demo_foreign_keys
 #. SQL Trigger String for PD Type: demo_sequence
 #. SQL Trigger String for PD Type: demo_info
+#. SQL Trigger String for PD Type: demo_revisions
+#. SQL Trigger String for PD Type: demo_vertical_template
 #: ckanext/canada/tables/contracts.yaml:2847
-#: ckanext/canada/tables/demo/foreign_keys.yaml:73
-#: ckanext/canada/tables/demo/foreign_keys.yaml:207
-#: ckanext/canada/tables/demo/foreign_keys.yaml:262
-#: ckanext/canada/tables/demo/foreign_keys.yaml:408
-#: ckanext/canada/tables/demo/id_sequence.yaml:74
-#: ckanext/canada/tables/demo/id_sequence.yaml:95
-#: ckanext/canada/tables/demo/id_sequence.yaml:296
-#: ckanext/canada/tables/demo/info_collection.yaml:78
-#: ckanext/canada/tables/demo/info_collection.yaml:97
-#: ckanext/canada/tables/demo/info_collection.yaml:325
+#: ckanext/canada/tables/demo/foreign_keys.yaml:78
+#: ckanext/canada/tables/demo/foreign_keys.yaml:221
+#: ckanext/canada/tables/demo/foreign_keys.yaml:278
+#: ckanext/canada/tables/demo/foreign_keys.yaml:424
+#: ckanext/canada/tables/demo/id_sequence.yaml:79
+#: ckanext/canada/tables/demo/id_sequence.yaml:100
+#: ckanext/canada/tables/demo/id_sequence.yaml:301
+#: ckanext/canada/tables/demo/info_collection.yaml:83
+#: ckanext/canada/tables/demo/info_collection.yaml:102
+#: ckanext/canada/tables/demo/info_collection.yaml:335
+#: ckanext/canada/tables/demo/revisions.yaml:80
+#: ckanext/canada/tables/demo/revisions.yaml:322
+#: ckanext/canada/tables/demo/revisions.yaml:459
+#: ckanext/canada/tables/demo/vertical_template.yaml:80
+#: ckanext/canada/tables/demo/vertical_template.yaml:101
+#: ckanext/canada/tables/demo/vertical_template.yaml:306
 msgid "This field must not be empty"
 msgstr ""
 
@@ -1802,10 +1822,15 @@ msgstr ""
 #. SQL Trigger String for PD Type: demo_foreign_keys
 #. SQL Trigger String for PD Type: demo_sequence
 #. SQL Trigger String for PD Type: demo_info
-#: ckanext/canada/tables/demo/foreign_keys.yaml:209
-#: ckanext/canada/tables/demo/foreign_keys.yaml:410
-#: ckanext/canada/tables/demo/id_sequence.yaml:298
-#: ckanext/canada/tables/demo/info_collection.yaml:327
+#. SQL Trigger String for PD Type: demo_revisions
+#. SQL Trigger String for PD Type: demo_vertical_template
+#: ckanext/canada/tables/demo/foreign_keys.yaml:223
+#: ckanext/canada/tables/demo/foreign_keys.yaml:426
+#: ckanext/canada/tables/demo/id_sequence.yaml:303
+#: ckanext/canada/tables/demo/info_collection.yaml:337
+#: ckanext/canada/tables/demo/revisions.yaml:324
+#: ckanext/canada/tables/demo/revisions.yaml:461
+#: ckanext/canada/tables/demo/vertical_template.yaml:308
 #: ckanext/canada/tables/service.yaml:1926
 #: ckanext/canada/tables/service.yaml:2894
 msgid "This field has a maximum length of {} characters."
@@ -1978,19 +2003,25 @@ msgstr ""
 #. Title for PD Type: demo_foreign_keys
 #. Label for PD Type: demo_foreign_keys
 #. Description for PD Type: demo_foreign_keys
+#. Title for PD Type: demo_revisions
+#. Label for PD Type: demo_revisions
+#. Description for PD Type: demo_revisions
 #: ckanext/canada/tables/demo/foreign_keys.yaml:5
 #: ckanext/canada/tables/demo/foreign_keys.yaml:6
 #: ckanext/canada/tables/demo/foreign_keys.yaml:7
+#: ckanext/canada/tables/demo/revisions.yaml:5
+#: ckanext/canada/tables/demo/revisions.yaml:6
+#: ckanext/canada/tables/demo/revisions.yaml:7
 msgid "Demo Foreign Keys Dataset Type"
 msgstr ""
 
 #. Resource Title for PD Type: demo_foreign_keys
-#: ckanext/canada/tables/demo/foreign_keys.yaml:32
+#: ckanext/canada/tables/demo/foreign_keys.yaml:35
 msgid "Demo Foreign Keys Parent Resource"
 msgstr ""
 
 #. Resource Title for PD Type: demo_foreign_keys
-#: ckanext/canada/tables/demo/foreign_keys.yaml:221
+#: ckanext/canada/tables/demo/foreign_keys.yaml:235
 msgid "Demo Foreign Keys Child Resource"
 msgstr ""
 
@@ -2005,8 +2036,8 @@ msgstr ""
 
 #. Resource Title for PD Type: demo_sequence
 #. Resource Title for PD Type: demo_info
-#: ckanext/canada/tables/demo/id_sequence.yaml:32
-#: ckanext/canada/tables/demo/info_collection.yaml:32
+#: ckanext/canada/tables/demo/id_sequence.yaml:35
+#: ckanext/canada/tables/demo/info_collection.yaml:35
 msgid "Demo Info Collection Resource"
 msgstr ""
 
@@ -2017,6 +2048,30 @@ msgstr ""
 #: ckanext/canada/tables/demo/info_collection.yaml:6
 #: ckanext/canada/tables/demo/info_collection.yaml:7
 msgid "Demo Info Collection Dataset Type"
+msgstr ""
+
+#. Resource Title for PD Type: demo_revisions
+#: ckanext/canada/tables/demo/revisions.yaml:35
+msgid "Demo Revisions Resource"
+msgstr ""
+
+#. Resource Title for PD Type: demo_revisions
+#: ckanext/canada/tables/demo/revisions.yaml:336
+msgid "Revisions"
+msgstr ""
+
+#. Title for PD Type: demo_vertical_template
+#. Label for PD Type: demo_vertical_template
+#. Description for PD Type: demo_vertical_template
+#: ckanext/canada/tables/demo/vertical_template.yaml:5
+#: ckanext/canada/tables/demo/vertical_template.yaml:6
+#: ckanext/canada/tables/demo/vertical_template.yaml:7
+msgid "Demo Vertical Template Dataset Type"
+msgstr ""
+
+#. Resource Title for PD Type: demo_vertical_template
+#: ckanext/canada/tables/demo/vertical_template.yaml:35
+msgid "Demo Vertical Template Resource"
 msgstr ""
 
 #: ckanext/canada/templates/base.html:5
@@ -2537,7 +2592,44 @@ msgstr ""
 msgid "Go to Foreign Key Demo"
 msgstr ""
 
-#: ckanext/canada/templates/admin/demo.html:55
+#: ckanext/canada/templates/admin/demo.html:56
+msgid "Image of a vertical Excel template"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:58
+msgid "Vertical Excel Templates for Proactive Disclosure"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:59
+msgid ""
+"Demo how this Proactive Disclosure type uses vertical Excel Templates "
+"instead of the usual horizontal template. Show how this template allows "
+"for better long form texts and multi-select fields."
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:60
+msgid "Go to Vertical Template Demo"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:69
+msgid "Image of Recombinant revisions interface"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:71
+msgid "Record Revisions for Proactive Disclosure"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:72
+msgid ""
+"Demo how this Proactive Disclosure type uses a special Revsions feature. "
+"Show how updating records creates revisions."
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:73
+msgid "Go to Revisions Demo"
+msgstr ""
+
+#: ckanext/canada/templates/admin/demo.html:81
 msgid "There are no available demos at this time."
 msgstr ""
 
@@ -2676,19 +2768,23 @@ msgstr ""
 msgid "Publish Selected Records"
 msgstr ""
 
-#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:7
+#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:18
+msgid "Type Override"
+msgstr ""
+
+#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:23
 msgid "English Label"
 msgstr ""
 
-#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:11
+#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:27
 msgid "French Label"
 msgstr ""
 
-#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:15
+#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:31
 msgid "English Description"
 msgstr ""
 
-#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:19
+#: ckanext/canada/templates/datastore/snippets/dictionary_form.html:35
 msgid "French Description"
 msgstr ""
 
