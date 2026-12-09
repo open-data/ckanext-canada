@@ -11,7 +11,6 @@ import sqlalchemy as sa
 import gettext
 import os
 from urllib.parse import urlparse
-from itertools import groupby
 from datetime import datetime
 
 from typing import Optional, Union, cast, Generator, Dict, Any, List

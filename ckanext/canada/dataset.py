@@ -16,7 +16,8 @@ from typing import (
 from ckan.types import (
     DataDict,
     Response,
-    Context
+    Context,
+    Schema
 )
 from flask.typing import BeforeRequestCallable
 
@@ -29,7 +30,8 @@ from ckan.plugins.toolkit import (
     request,
     get_action,
     asbool,
-    ObjectNotFound
+    ObjectNotFound,
+    get_validator
 )
 from ckan.model.resource import Resource
 from ckan.model.package import Package
@@ -511,7 +513,8 @@ def update_dataset_search_params(search_params: Dict[str, Any]):
             # exclude demo schemas from the package_search
             # if not doing Recombinant logic actions.
             search_params['fq_list'] += [
-                '-dataset_type:(demo_info OR demo_sequence OR demo_foreign_keys)'
+                '-dataset_type:(demo_info OR demo_sequence OR demo_foreign_keys '
+                'OR demo_revisions OR demo_vertical_template)'
             ]
 
         # NOTE: modify the ready_to_publish facet to only show "public" dataset types
@@ -603,8 +606,45 @@ def update_datastore_dict_for_legacy(field: Dict[str, Any],
     """
     This is a workaround for legacy DataDictionaries.
     """
+    if field.get('info') is None:
+        field['info'] = {}
     if 'info' or '_info' in plugin_data and 'info' not in field:
         if 'info' in plugin_data:
             field['info'] = plugin_data.get('info', {})
         elif '_info' in plugin_data:
             field['info'] = plugin_data.get('_info', {})
+    expected_keys = ['type_override', 'label_en', 'label_fr',
+                     'notes_en', 'notes_fr']
+    # only output expected keys, ignoring everything else.
+    field['info'] = dict((k, v) for k, v in field['info'].items()
+                         if k in expected_keys)
+    if (
+        'type_override' in field['info'] and
+        field['info']['type_override'] not in h.get_canada_supported_psql_types()
+    ):
+        field['info']['type_override'] = ''
+
+
+def update_datastore_create_schema(schema: Schema):
+    """
+    Custom schema for resource data datastore field dictionaries.
+
+    NOTE: schema the inner fields' info and not top level due to
+          current user data dictionaries, and XLoader using info
+          for type_override.
+    """
+    not_empty_validator = get_validator('not_empty')
+    unicode_safe_validator = get_validator('unicode_safe')
+    datastore_field_name_validator = get_validator('datastore_field_name')
+    ignore_empty_validator = get_validator('ignore_empty')
+    ignore_validator = get_validator('ignore')
+    datastore_field_info_validator = get_validator(
+        'canada_datastore_field_info_validator')
+    if not isinstance(schema['fields'], dict):
+        schema['fields'] = {
+            '__extras': [ignore_validator],
+            'id': [not_empty_validator, unicode_safe_validator,
+                    datastore_field_name_validator],
+            'type': [ignore_empty_validator],
+        }
+    schema['fields']['info'] = [datastore_field_info_validator]

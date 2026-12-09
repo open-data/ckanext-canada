@@ -1,0 +1,1 @@
+Fixed a major issue with the `update_record_modified_created_trigger` database function when comparing new records with old records. It now ignores the `_full_text` column.

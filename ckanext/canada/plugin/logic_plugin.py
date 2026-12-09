@@ -266,12 +266,22 @@ class CanadaLogicPlugin(SchemingDatasetsPlugin, CkanSecurityPlugin):
                                     plugin_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Manipulates the DataStore dict. This is a workaround
-        for legacy DataDictionaries.
+        for legacy DataDictionaries that are stored in info and
+        not at the top level.
 
         Implement of: ckanext.datastore.interfaces.IDataDictionaryForm
         """
         dataset.update_datastore_dict_for_legacy(field, plugin_data)
         return field
+
+    def update_datastore_create_schema(self, schema: Schema) -> Schema:
+        """
+        Manipulates the DataStore Dictionary Schema.
+
+        Implement of: ckanext.datastore.interfaces.IDataDictionaryForm
+        """
+        dataset.update_datastore_create_schema(schema)
+        return schema
 
     def can_validate(self, context: Context, resource: Dict[str, Any]):
         """

@@ -142,6 +142,7 @@ class CanadaThemePlugin(p.SingletonPlugin, DefaultTranslation):
             'obfuscate_to_code_points',
             'mail_to',
             'get_allowed_frame_hosts',
+            'get_canada_supported_psql_types',
         ])
 
     def make_middleware(self, app: CKANApp, config: 'CKANConfig') -> CKANApp:

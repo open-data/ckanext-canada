@@ -6,6 +6,11 @@ title: Demo Info Collection Dataset Type
 shortname: Demo Info Collection Dataset Type
 notes: Demo Info Collection Dataset Type
 
+template_version: 3
+
+portal_type: dataset
+collection: demo
+
 # open_canada_id generation rule:
 #
 #   Assign unique _id across *all* records and so that (_id % 97) == 49
@@ -20,19 +25,19 @@ notes: Demo Info Collection Dataset Type
 #
 #   Use check digits from 03-99 because numbers ending in 00 look approximate,
 #   i.e. for all open_canada_id values (_id % 100) > 2
-datastore_create_sequence: demo_info_seq
-sequence_modulo_offset: 49
-
-template_version: 3
-
-portal_type: dataset
-collection: demo
+#
+# NOTE: mapping is sequence name: modulo offset
+#
+datastore_create_sequences:
+  demo_info_seq: 49
 
 resources:
 - title: Demo Info Collection Resource
   resource_name: demo_info
 
   published_resource_id: 1495487f-338c-22ec-8715-ecb48c67d17e
+
+  use_sequence: demo_info_seq
 
   edit_using__id: true  # new standard of _id usage
   create_form: true
@@ -47,7 +52,7 @@ resources:
 
   fields:
   # Dev: Published Resource Field
-  - datastore_id: open_canada_id
+  - datastore_id: _id
     label:
       en: open_canada_id
       fr: open_canada_id
@@ -273,6 +278,11 @@ resources:
 
   datastore_primary_key: ["reference_number", "year"]
   datastore_indexes: ""
+  # NOTE: raw pSQL which gets executed after datastore_create
+  custom_psql: >
+    DROP INDEX IF EXISTS idx_{index_name}_stats;
+    CREATE INDEX idx_{index_name}_stats
+      ON {table_name} (record_state);
 
   default_preview_sort: year, reference_number
 

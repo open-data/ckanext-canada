@@ -484,11 +484,14 @@ tbody.recombinant-data-dictionary-suffix-ref{
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
-  align-items: flex-start !important;
+  align-items: center !important;
   .card-img-top{
     width: 40% !important;
     max-width: 40% !important;
     min-width: 40% !important;
+    margin: 10px !important;
+    border: 2px solid #333333 !important;
+    border-radius: 4px !important;
   }
   .card-body{
     flex: 1;
@@ -1132,6 +1135,12 @@ span.resource-heading-text mark.highlight{
           background-color: $btn-success-bkg !important;
           &:hover, &:active, &:focus{
             background: $btn-success-bkg-hover !important;
+          }
+        }
+        &.btn-danger{
+          background-color: $btn-danger-bkg !important;
+          &:hover, &:active, &:focus{
+            background: $btn-danger-bkg-hover !important;
           }
         }
       }
