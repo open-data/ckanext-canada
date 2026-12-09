@@ -59,7 +59,7 @@ resources:
     obligation: Mandatory
     excel_required: true
     form_required: true
-    datastdescription:ore_type: text
+    datastore_type: text
     excel_full_text_choices: true
     datatables_full_text_choices: true
     form_choices_prefix_code: true
