@@ -644,7 +644,7 @@ def update_datastore_create_schema(schema: Schema):
         schema['fields'] = {
             '__extras': [ignore_validator],
             'id': [not_empty_validator, unicode_safe_validator,
-                    datastore_field_name_validator],
+                   datastore_field_name_validator],
             'type': [ignore_empty_validator],
         }
     schema['fields']['info'] = [datastore_field_info_validator]
