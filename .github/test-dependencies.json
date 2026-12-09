@@ -3,6 +3,7 @@
     "ckan": {
       "branches": {
         "master": "canada-v2.10",
+        "release": "canada-release",
         "dev": "canada-dev",
         "staging": "canada-staging",
         "feature/*": "canada-staging",
@@ -13,8 +14,9 @@
     "ckanext-recombinant": {
       "branches": {
         "master": "master",
+        "release": "release",
         "dev": "dev",
-        "staging": "dev",
+        "staging": "staging",
         "feature/*": "dev",
         "fix/*": "dev",
         "*": "dev"
@@ -23,6 +25,7 @@
     "ckanext-xloader": {
       "branches": {
         "master": "canada-v2.10",
+        "release": "canada-release",
         "dev": "canada-staging",
         "staging": "canada-staging",
         "feature/*": "canada-staging",

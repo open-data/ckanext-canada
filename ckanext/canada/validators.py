@@ -90,6 +90,7 @@ def get_validator_methods() -> Dict[str, Validator]:
         'canada_api_token_name_validator': canada_api_token_name_validator,
         'canada_output_resource_original_url': canada_output_resource_original_url,
         'canada_resource_language_validator': canada_resource_language_validator,
+        'canada_datastore_field_info_validator': canada_datastore_field_info_validator,
     }
 
 
@@ -837,4 +838,46 @@ def canada_resource_language_validator(value: Any, context: Context) -> Any:
     if isinstance(value, list) and 'zxx' in value and len(value) > 1:
         raise Invalid(_('Cannot define other languages '
                         'alongside "No linguistic content; Not applicable"'))
+    return value
+
+
+def canada_datastore_field_info_validator(value: Any, context: Context) -> Any:
+    """
+    Custom validator for resource data datastore field info.
+
+    NOTE: schema the inner fields' info and not top level due to
+          current user data dictionaries, and XLoader using info
+          for type_override. Must be done in custom validator due
+          to subschema behavior.
+    """
+    if not value or value is missing:
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except Exception:
+            pass
+    if not isinstance(value, dict):
+        raise Invalid(_('Expected Dictionary or JSON String'))
+
+    unicode_safe_validator = get_validator('unicode_safe')
+    one_of_validator = get_validator('one_of')
+
+    expected_keys = ['type_override', 'label_en', 'label_fr',
+                     'notes_en', 'notes_fr']
+    # only take expected keys, throwing out everything else.
+    value = dict((k, v) for k, v in value.items() if k in expected_keys)
+    if 'type_override' in value:
+        value['type_override'] = unicode_safe_validator(
+            # type_ignore_reason: incomplete typing
+            value['type_override'])  # type: ignore
+        value['type_override'] = one_of_validator(
+            # type_ignore_reason: incomplete typing
+            h.get_canada_supported_psql_types())(  # type: ignore
+            value['type_override'])
+    for k in ['label_en', 'label_fr', 'notes_en', 'notes_fr']:
+        if k not in value:
+            continue
+        # type_ignore_reason: incomplete typing
+        value[k] = unicode_safe_validator(value[k])  # type: ignore
     return value

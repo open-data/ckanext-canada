@@ -11,7 +11,6 @@ import sqlalchemy as sa
 import gettext
 import os
 from urllib.parse import urlparse
-from itertools import groupby
 from datetime import datetime
 
 from typing import Optional, Union, cast, Generator, Dict, Any, List
@@ -1176,10 +1175,9 @@ def _drop_function(name: str, verbose: Optional[int] = 0):
 def privatize_non_portal_packages():
     registry_only_types = toolkit.h.recombinant_get_types() + ['doc', 'prop']
     model.Session.execute(
-        "UPDATE package SET private=true "
-        "WHERE type IN ({types});"
-        .format(types=','.join([
-            datastore.literal_string(t) for t in registry_only_types])))
+        sa.text("UPDATE package SET private=true "
+                "WHERE type IN ({types});".format(types=','.join([
+                    datastore.literal_string(t) for t in registry_only_types]))))
     model.Session.commit()
     click.echo('DONE!')
     click.echo('Now go reindex the search! (ckan -c INI search-index rebuild)')

@@ -1,6 +1,15 @@
 # NOTE: used to connect to the SOLR cores for Drupal PD Searches
-# TODO: remove once all PDs are in Django
-from typing import Optional, Union, Dict, Any, List, Tuple, cast
+# NOTE: also used to load special reference data into special datastore tables.
+from typing import (
+    Optional,
+    Union,
+    Dict,
+    Any,
+    List,
+    Tuple,
+    Generator,
+    cast
+)
 from ckanext.recombinant.types import (
     RecombinantFieldDict,
     RecombinantChromoDict
@@ -18,8 +27,6 @@ from psycopg2.extensions import cursor as PsycopgCursor
 
 from ckanapi import LocalCKAN, NotFound
 from ckanext.datastore.backend.postgres import get_write_engine
-
-from typing import Optional, Union, Dict, Any, List, Tuple, Generator
 
 from ckan.plugins.toolkit import config
 
