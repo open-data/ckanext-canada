@@ -51,6 +51,32 @@
     <div class="canada-v10-spacer"></div>
     {%- do available_demos.append('demo_foreign_keys') -%}
   {%- endif -%}
+  {%- if 'demo_vertical_template' in rcomb_types -%}
+    <div class="card canada-demo-card">
+      <img class="card-img-top" src="{{- h.url_for_static('/static/img/demo/demo_vertical_template.png') -}}" alt="{{- _('Image of a vertical Excel template') -}}">
+      <div class="card-body">
+        <strong class="card-title">{{- _('Vertical Excel Templates for Proactive Disclosure') -}}</strong>
+        <p class="card-text">{{- _('Demo how this Proactive Disclosure type uses vertical Excel Templates instead of the usual horizontal template. Show how this template allows for better long form texts and multi-select fields.') -}}</p>
+        <a href="{{- h.url_for('recombinant.type_redirect', resource_name='demo_vertical_template') -}}" target="_blank" class="btn btn-primary btn-sm">{{- _('Go to Vertical Template Demo') -}}</a>
+      </div>
+    </div>
+    <div class="canada-v10-spacer"></div>
+    <div class="canada-v10-spacer"></div>
+    {%- do available_demos.append('demo_vertical_template') -%}
+  {%- endif -%}
+  {%- if 'demo_revisions' in rcomb_types -%}
+    <div class="card canada-demo-card">
+      <img class="card-img-top" src="{{- h.url_for_static('/static/img/demo/demo_revisions.png') -}}" alt="{{- _('Image of Recombinant revisions interface') -}}">
+      <div class="card-body">
+        <strong class="card-title">{{- _('Record Revisions for Proactive Disclosure') -}}</strong>
+        <p class="card-text">{{- _('Demo how this Proactive Disclosure type uses a special Revisions feature. Show how updating records creates revisions.') -}}</p>
+        <a href="{{- h.url_for('recombinant.type_redirect', resource_name='demo_revisions') -}}" target="_blank" class="btn btn-primary btn-sm">{{- _('Go to Revisions Demo') -}}</a>
+      </div>
+    </div>
+    <div class="canada-v10-spacer"></div>
+    <div class="canada-v10-spacer"></div>
+    {%- do available_demos.append('demo_revisions') -%}
+  {%- endif -%}
   {%- if not available_demos -%}
   <p>{{- _('There are no available demos at this time.') -}}</p>
   {%- endif -%}

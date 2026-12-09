@@ -196,6 +196,32 @@ def configure():
     if db.upsert_data.__name__ == 'upsert_data':
         db.upsert_data = patched_upsert_data
 
+    # FIXME: monkey-patch datastore delete_data
+    original_delete_data = db.delete_data
+
+    def patched_delete_data(context: Context, data_dict: DataDict):
+        org_name = org_name_from_res_id(data_dict.get('resource_id'))
+        with datastore_create_temp_app_context_table(context,
+                                                     org_name=org_name):
+            try:
+                return original_delete_data(context, data_dict)
+            except ValidationError as e:
+                # reformat tab-delimited error as dict
+                # type_ignore_reason: incomplete typing
+                head, sep, rerr = e.error_dict.get(  # type: ignore
+                    'records', [''])[0].partition('\t')  # type: ignore
+                rerr = rerr.rstrip('\n')
+                if head == 'TAB-DELIMITED' and sep:
+                    out = {}
+                    it = iter(rerr.split('\t'))
+                    for key, error in zip(it, it):
+                        out.setdefault(key, []).append(error)
+                    e.error_dict['records'] = [out]
+                raise e
+
+    if db.delete_data.__name__ == 'delete_data':
+        db.delete_data = patched_delete_data
+
     # register custom frictionless plugin
     system.register('canada-validation', CanadaValidationPlugin())
 

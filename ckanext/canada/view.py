@@ -16,7 +16,8 @@ from ckan.plugins.toolkit import (
     config,
     check_access,
     request,
-    render
+    render,
+    ValidationError
 )
 import ckan.lib.mailer as mailer
 from ckan import model
