@@ -183,7 +183,7 @@ class CanadaCroissantProfile(CroissantProfile):
 
         if org_title and " | " in org_title:
             org_en, _, org_fr = org_title.partition(" | ")
-            org_pub = {"en": org_en.strip(), "fr": org_fr.strip()}  or {}
+            org_pub = {"en": org_en.strip(), "fr": org_fr.strip()} or {}
         else:
             org_pub = dataset_dict.get("org_title_at_publication") or {}
 
