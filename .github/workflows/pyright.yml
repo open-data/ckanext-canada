@@ -30,6 +30,9 @@ jobs:
                 if [[ "$srcName" == "ckan" ]]; then
                     git fetch canada;
                     reslog=$(git log HEAD..canada/$current_branch --oneline);
+                elif [[ "$srcName" == "ckanext-dcat" ]]; then
+                    git fetch canada-croissant;
+                    reslog=$(git log HEAD..origin/$current_branch --oneline);
                 else
                     git fetch origin;
                     reslog=$(git log HEAD..origin/$current_branch --oneline);
