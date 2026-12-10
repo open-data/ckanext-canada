@@ -11,7 +11,6 @@ from sqlalchemy.exc import NoResultFound, MultipleResultsFound  # type: ignore
 from ckan.plugins.toolkit import (
     config,
     asbool,
-    aslist,
     get_action,
     _,
     h,
@@ -39,7 +38,6 @@ from ckan.lib.helpers import core_helper
 from ckan.plugins.core import plugin_loaded
 import ckan.lib.datapreview as datapreview
 
-from ckanext.recombinant.tables import get_chromo
 from ckanext.security.cache.login import max_login_attempts
 
 try:
@@ -62,6 +60,39 @@ GEO_MAP_TYPE_DEFAULT = 'static'
 RELEASE_DATE_FACET_STEP = 100
 
 REGISTRY_SUBDOMAIN_MATCH = re.compile(r'registry|registre')
+
+SUPPORTED_PSQL_TYPES = [
+    # number types
+    'year',
+    'month',
+    'smallint',
+    'int2',
+    'int',
+    'int4',
+    'int8',
+    'int16',
+    'bigint',
+    'numeric',
+    'real',
+    'float',
+    'float4',
+    'float8',
+    'double',
+    'money',
+    # alpha types
+    'text',
+    '_text',
+    # date types
+    'timestamptz',
+    'timestamp',
+    'date',
+    'timez',
+    'time',
+    'interval',
+    # bool types
+    'boolean',
+    'bool',
+]
 
 
 def is_registry_domain() -> bool:
@@ -479,92 +510,6 @@ def is_ready_to_publish(package: Dict[str, Any]) -> bool:
         return False
 
 
-def get_pd_datatable(resource_name: str,
-                     resource_id: str,
-                     owner_org: str,
-                     dataset_type: str) -> str:
-    chromo = get_chromo(resource_name)
-    priority = len(chromo['datastore_primary_key'])
-    pk_priority = 0
-    activity_priority = 1
-    fields = []
-    fids = []
-    for f in chromo['fields']:
-        if f.get('published_resource_computed_field'):
-            continue
-        out = {
-            'type': f['datastore_type'],
-            'id': f['datastore_id'],
-            'label': h.recombinant_language_text(f['label'])}
-        if out['id'] in chromo['datastore_primary_key']:
-            out['priority'] = pk_priority
-            pk_priority += 1
-        elif out['id'] in ('record_modified', 'user_modified'):
-            out['priority'] = activity_priority
-            pk_priority += 1
-        else:
-            out['priority'] = priority
-            priority += 1
-        fields.append(out)
-        fids.append(f['datastore_id'])
-
-    pkids = [fids.index(k) for k in aslist(chromo['datastore_primary_key'])]
-
-    fkids = {}
-    ds_info = get_action('datastore_info')(
-        cast(Context, {'ignore_auth': True}), {'id': resource_id})
-    if 'foreignkeys' in ds_info['meta']:
-        dataset = get_action('recombinant_show')(
-            cast(Context, {'ignore_auth': True}),
-            {'dataset_type': dataset_type,
-             'owner_org': owner_org})
-        resource_names = dict((r['id'], r['name']) for r in dataset['resources'])
-        for fk in ds_info['meta']['foreignkeys']:
-            if resource_id == fk['child_table']:
-                if fk['parent_table'] not in resource_names:
-                    # do not include refs from resources not in this dataset
-                    continue
-                if resource_names[fk['parent_table']] not in fkids:
-                    fkids[resource_names[fk['parent_table']]] = dict(
-                        (fk['child_columns'][fk_pi], fk_pc)
-                        for fk_pi, fk_pc in enumerate(fk['parent_columns']))
-            elif resource_id == fk['parent_table']:
-                if fk['child_table'] not in resource_names:
-                    # do not include records from resources not in this dataset
-                    continue
-                if resource_names[fk['child_table']] not in fkids:
-                    fkids[resource_names[fk['child_table']]] = dict(
-                        (fk['parent_columns'][fk_ci], fk_cc)
-                        for fk_ci, fk_cc in enumerate(fk['child_columns']))
-
-    # TODO: DEPRECATED: REMOVE AFTER FULL PD DATATABLES QA
-    try:
-        user_dict = get_action('user_show')({'ignore_auth': True}, {'id': g.user})
-    except (ObjectNotFound, RuntimeError):
-        user_dict = {}
-    enable_new_template = config['ckanext.canada.enable_pd_datatable_enhanced']
-    if not enable_new_template:
-        enable_new_template = user_dict.get('opt_in_features__pd_datatables',
-                                            enable_new_template)
-    snippet = 'pd_datatable.html' if enable_new_template else 'pd_datatable_depr.html'
-
-    return h.snippet('snippets/%s' % snippet,
-                     resource_name=resource_name,
-                     resource_id=resource_id,
-                     owner_org=owner_org,
-                     primary_keys=pkids,
-                     foreign_keys=fkids,
-                     dataset_type=dataset_type,
-                     ds_fields=fields)
-
-
-def enable_pd_datatable_editor() -> bool:
-    """
-    Return if the PD DataTable Editor should be used or not.
-    """
-    return config['ckanext.canada.enable_pd_datatable_editor']
-
-
 def contact_information(info: str) -> Dict[str, Any]:
     """
     produce label, value pairs from contact info
@@ -655,27 +600,6 @@ def _add_extra_longitude_points(gjson: Dict[str, Any]) -> Dict[str, Any]:
         out.append([lng, lat])
         plng, plat = lng, lat
     return {'coordinates': [out], 'type': 'Polygon'}
-
-
-def recombinant_description_to_markup(text: str) -> Dict[str, Markup]:
-    """
-    Return text as HTML escaped strings joined with '<br/>, links enabled'
-    """
-    # very lax, this is trusted text defined in a schema not user-provided
-    url_pattern = r'(https?:[^)\s"]{20,})'
-    markup = []
-    for i, part in enumerate(re.split(url_pattern,
-                                      h.recombinant_language_text(text))):
-        if i % 2:
-            markup.append(Markup('<a href="{0}">{1}</a>'.format(
-                part, escape(part))))
-        else:
-            markup.extend(Markup('<br/>'.join(
-               escape(t) for t in part.split('\n')
-            )))
-    # extra dict because language text expected and language text helper
-    # will cause plain markup to be escaped
-    return {'en': Markup(''.join(markup))}
 
 
 def get_timeout_length() -> int:
@@ -1219,3 +1143,7 @@ def org_name_from_res_id(resource_id: Optional[str] = None) -> Optional[str]:
 # type_ignore_reason: incomplete typing
 def get_allowed_frame_hosts() -> Optional[list]:  # type: ignore
     return config.get('ckanext.canada.allowed_frame_hosts')
+
+
+def get_canada_supported_psql_types() -> List[str]:
+    return SUPPORTED_PSQL_TYPES

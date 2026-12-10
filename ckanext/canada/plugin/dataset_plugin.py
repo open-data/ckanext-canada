@@ -1,16 +1,17 @@
 import re
 import json
-from flask import has_request_context, Blueprint
+from flask import has_request_context, Blueprint, abort
 from urllib.parse import urlsplit
 import logging
 
-from typing import Optional, List, Dict, cast
+from typing import Optional, List, Dict, cast, Union
 from flask.typing import BeforeRequestCallable
-from ckan.types import Context, Response, Any
+from ckan.types import Context, Response, Any, Schema
 
 import ckan.plugins as p
+from ckan import model
 from ckan.model.resource import Resource
-from ckan.plugins.toolkit import g, h, request
+from ckan.plugins.toolkit import g, h, request, get_validator
 
 from ckanext.datastore.interfaces import IDataDictionaryForm
 from ckanext.scheming.plugins import SchemingDatasetsPlugin
@@ -23,10 +24,10 @@ from ckanext.canada.view import (
     CanadaDatasetCreatePageView,
     CanadaResourceEditView,
     CanadaResourceCreateView,
-    canada_search,
-    canada_prevent_pd_views,
-    _get_package_type_from_dict
+    canada_search
 )
+from ckanext.activity.views import package_activity
+from ckanext.recombinant.views import type_redirect
 
 
 log = logging.getLogger(__name__)
@@ -72,21 +73,24 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
             blueprint.add_url_rule(
                 '/<path:uri>',
                 endpoint='canada_prevent_%s' % pd_type,
-                view_func=canada_prevent_pd_views,
+                view_func=_prevent_recombinant_ckan_views,
                 methods=['GET', 'POST']
             )
             blueprints.append(blueprint)
         return blueprints
 
     # type_ignore_reason: incomplete typing
-    def _redirect_pd_dataset_endpoints(blueprint: Blueprint  # type: ignore
-                                       ) -> Optional[Response]:
+    def _redirect_recombinant_dataset_endpoints(
+            blueprint: Blueprint) -> Optional[Response]:  # type: ignore
         """
         Runs before request for /dataset and /dataset/<pkg id>/resource
 
         Checks if the actual package type is a PD type and redirects it.
 
         Redirect alias for direct package_show view.
+
+        NOTE: this must be in the Canada plugin as the plugin handles
+              the core /dataset/ types and routes (along with others like info)
         """
         if has_request_context() and hasattr(request, 'view_args'):
             if not request.view_args:
@@ -95,7 +99,8 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
             if not id:
                 return
             package_type = request.view_args.get('package_type')
-            package_type = _get_package_type_from_dict(id, package_type)
+            pkg = model.Package.get(id)
+            package_type = pkg.type if pkg else package_type
             if id in h.recombinant_get_types():
                 geno = h.recombinant_get_geno(id)
                 if geno and geno.get('resources'):
@@ -110,7 +115,7 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
                             return h.redirect_to('%s.read' % res.package.type,
                                                  id=res.package_id)
             if package_type in h.recombinant_get_types():
-                return h.redirect_to('canada.type_redirect',
+                return h.redirect_to('recombinant.type_redirect',
                                      resource_name=package_type)
 
     # IDatasetForm
@@ -149,8 +154,10 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
                 CanadaDatasetEditPageView.as_view('edit_page'),
             )
         # redirect PD endpoints accessed from /dataset/<pd pkg id>
+        # NOTE: this must be in the Canada plugin as the plugin handles
+        #       the core /dataset/ types and routes (along with others like info)
         blueprint.before_request(cast(BeforeRequestCallable,
-                                      self._redirect_pd_dataset_endpoints))
+                                      self._redirect_recombinant_dataset_endpoints))
         return blueprint
 
     # IDatasetForm
@@ -169,8 +176,10 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
             methods=['GET', 'POST']
         )
         # redirect PD endpoints accessed from /dataset/<pd pkg id>/resource
+        # NOTE: this must be in the Canada plugin as the plugin handles
+        #       the core /dataset/ types and routes (along with others like info)
         blueprint.before_request(cast(BeforeRequestCallable,
-                                      self._redirect_pd_dataset_endpoints))
+                                      self._redirect_recombinant_dataset_endpoints))
         return blueprint
 
     # IDataValidation
@@ -233,6 +242,16 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
                                                  search_params['fq']):
                 search_params['fq'] = search_params['fq'].replace(
                     release_date_query, release_date_query.replace('"', ''))
+
+        if 'fq_list' not in search_params:
+            search_params['fq_list'] = []
+        if not search_params.get('extras', {}).pop('__RECOMBINANT_CONTEXT__', False):
+            # exclude demo schemas from the package_search
+            # if not doing Recombinant logic actions.
+            search_params['fq_list'] += [
+                '-dataset_type:(demo_info OR demo_sequence OR demo_foreign_keys '
+                'OR demo_revisions OR demo_vertical_template)'
+            ]
 
         return search_params
 
@@ -314,9 +333,65 @@ class CanadaDatasetsPlugin(SchemingDatasetsPlugin):
     # IDataDictionaryForm
     def update_datastore_info_field(self, field: Dict[str, Any],
                                     plugin_data: Dict[str, Any]) -> Dict[str, Any]:
+        if field.get('info') is None:
+            field['info'] = {}
         if 'info' or '_info' in plugin_data and 'info' not in field:
             if 'info' in plugin_data:
                 field['info'] = plugin_data.get('info', {})
             elif '_info' in plugin_data:
                 field['info'] = plugin_data.get('_info', {})
+        expected_keys = ['type_override', 'label_en', 'label_fr',
+                         'notes_en', 'notes_fr']
+        # only output expected keys, ignoring everything else.
+        field['info'] = dict((k, v) for k, v in field['info'].items()
+                             if k in expected_keys)
+        if (
+            'type_override' in field['info'] and
+            field['info']['type_override'] not in h.get_canada_supported_psql_types()
+        ):
+            field['info']['type_override'] = ''
         return field
+
+    def update_datastore_create_schema(self, schema: Schema) -> Schema:
+        """
+        Custom schema for resource data datastore field dictionaries.
+
+        NOTE: schema the inner fields' info and not top level due to
+                current user data dictionaries, and XLoader using info
+                for type_override.
+        """
+        not_empty_validator = get_validator('not_empty')
+        unicode_safe_validator = get_validator('unicode_safe')
+        datastore_field_name_validator = get_validator('datastore_field_name')
+        ignore_empty_validator = get_validator('ignore_empty')
+        ignore_validator = get_validator('ignore')
+        datastore_field_info_validator = get_validator(
+            'canada_datastore_field_info_validator')
+        if not isinstance(schema['fields'], dict):
+            schema['fields'] = {
+                '__extras': [ignore_validator],
+                'id': [not_empty_validator, unicode_safe_validator,
+                       datastore_field_name_validator],
+                'type': [ignore_empty_validator],
+            }
+        schema['fields']['info'] = [datastore_field_info_validator]
+        return schema
+
+
+def _prevent_recombinant_ckan_views(
+        uri: str, package_type: str) -> Union[Response, str]:
+    """
+    NOTE: this must be in the Canada plugin as the plugin handles
+          the core /dataset/ types and routes (along with others like info)
+    """
+    uri_parts = uri.split('/')
+    id = None
+    if uri_parts[0]:
+        if uri_parts[0] == 'activity':  # allow activity route
+            return package_activity(package_type)
+        id = uri_parts[0]
+        pkg = model.Package.get(id)
+        package_type = pkg.type if pkg else package_type
+    if package_type in h.recombinant_get_types():
+        return type_redirect(package_type, id)
+    return abort(404)

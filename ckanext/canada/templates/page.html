@@ -11,7 +11,7 @@
   {% set lang = h.lang() %}
   {% block content %}
     {% if h.is_registry_domain() %}
-      {% if g.userobj and h.get_timeout_length() %}
+      {% if not g.debug and g.userobj and h.get_timeout_length() %}
         <div class="modal fade" id="timeout" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
           <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content overlay-def">
@@ -150,7 +150,7 @@
   {% if h.is_registry_domain() %}
     {% asset 'canada_modules/main_js' %}
     {%- block session_timeout -%}
-      {% if g.userobj and h.get_timeout_length() %}
+      {% if not g.debug and g.userobj and h.get_timeout_length() %}
         <script nonce="{{- h.get_inline_script_nonce() -}}">
           setTimeout(function(){ $('#timeout').modal('show'); }, {{ h.get_timeout_length() }} * 1000);
         </script>
