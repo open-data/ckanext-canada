@@ -2,6 +2,10 @@
 # type_ignore_reason: escape sequences are for pSQL, not python.
 from ckanapi import LocalCKAN
 
+# NOTE:  is the unicode character \uF8FF which is used as a split and
+#       replacement in ckanext.recombinant.errors.format_trigger_error.
+#       as the raw strings full preserve \uF8FF, we have to use the 
+
 
 def update_triggers():
     """Create/update triggers used by PD tables"""
@@ -17,7 +21,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF (value = '') IS NOT FALSE THEN
             RETURN ARRAY[[field_name,
@@ -33,7 +37,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': '_text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL OR value = '{}' THEN
             return ARRAY[[field_name,
@@ -49,7 +53,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'date'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -65,7 +69,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'numeric'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -81,7 +85,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'int4'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -97,7 +101,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'money'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -113,7 +117,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'boolean'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -131,7 +135,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF (value = '') IS NOT FALSE THEN
             RETURN ARRAY[[field_name,
@@ -147,7 +151,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': '_text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL OR value = '{}' THEN
             RETURN ARRAY[[field_name,
@@ -163,7 +167,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'date'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -179,7 +183,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'numeric'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -195,7 +199,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'int4'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -211,7 +215,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'money'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -227,7 +231,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'boolean'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NULL THEN
             RETURN ARRAY[[field_name,
@@ -245,11 +249,11 @@ def update_triggers():
             {'argname': 'choices', 'argtype': '_text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NOT NULL AND value <> '' AND NOT (value = ANY (choices)) THEN
             -- \\t is used when converting errors to string
-            RETURN ARRAY[[field_name, 'Invalid choice: {}\uF8FF"'
+            RETURN ARRAY[[field_name, 'Invalid choice: {}"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
         RETURN NULL;
@@ -263,11 +267,11 @@ def update_triggers():
             {'argname': 'max_chars', 'argtype': 'numeric'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NOT NULL AND value <> '' AND LENGTH(value) > max_chars THEN
             RETURN ARRAY[[field_name,
-            'This field has a maximum length of {} characters.\uF8FF' || max_chars]];
+            'This field has a maximum length of {} characters.' || max_chars]];
         END IF;
         RETURN NULL;
     END;
@@ -278,7 +282,7 @@ def update_triggers():
         arguments=[
             {'argname': 'value', 'argtype': 'text'}],
         rettype='text',
-        definition='''
+        definition=r'''
     DECLARE
         value_trimmed text := trim(both E'\t\n\x0b\x0c\r ' from value);
     BEGIN
@@ -293,7 +297,7 @@ def update_triggers():
         arguments=[
             {'argname': 'value', 'argtype': 'text'}],
         rettype='bool',
-        definition='''
+        definition=r'''
     BEGIN
         RETURN value IS NOT NULL AND value <> ''
         AND value ~ '^[0-9]+$' AND value !~ '^0';
@@ -311,7 +315,7 @@ def update_triggers():
             {'argname': 'clean', 'argtype': '_text', 'argmode': 'out'},
             {'argname': 'error', 'argtype': '_text', 'argmode': 'out'}],
         rettype='record',
-        definition='''
+        definition=r'''
     DECLARE
         bad_choices text := array_to_string(ARRAY(
             SELECT c FROM(SELECT unnest(value) as c) u
@@ -319,7 +323,7 @@ def update_triggers():
     BEGIN
         IF bad_choices <> '' THEN
             -- \\t is used when converting errors to string
-            error := ARRAY[[field_name, 'Invalid choice: {}\uF8FF"'
+            error := ARRAY[[field_name, 'Invalid choice: {}"'
                 || replace(bad_choices, E'\\t', ' ') || '"']];
         END IF;
         clean := ARRAY(
@@ -336,7 +340,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF (value = '') IS NOT FALSE AND value::timestamp > NOW() THEN
             RETURN ARRAY[[field_name, 'Date can’t be in the future']];
@@ -351,7 +355,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'date'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NOT NULL AND value::timestamp > NOW() THEN
             RETURN ARRAY[[field_name, 'Date can’t be in the future']];
@@ -372,7 +376,7 @@ def update_triggers():
             {'argname': 'clean', 'argtype': 'text', 'argmode': 'out'},
             {'argname': 'error', 'argtype': '_text', 'argmode': 'out'}],
         rettype='record',
-        definition='''
+        definition=r'''
     DECLARE
         destination_match text[] := regexp_split_to_array(value::text, ','::text);
         destination_match_group text;
@@ -386,7 +390,7 @@ def update_triggers():
             'Invalid format for destination: "{}". Use <City Name>, '
             '<State/Province Name>, <Country Name> for Canada and US, '
             'or <City Name>, <Country Name> for international (e.g. '
-            'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
+            'Ottawa, Ontario, Canada or London, England)' || value]];
         END IF;
         IF value <> '' AND array_length(
         destination_match, 1) > 1 AND
@@ -399,7 +403,7 @@ def update_triggers():
                     'Invalid format for destination: "{}". Use <City Name>, '
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
-                    'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
+                    'Ottawa, Ontario, Canada or London, England)' || value]];
                 ELSE
                     clean_val := array_to_string(ARRAY[clean_val,
                     array_to_string(clean_val_match, ''::text)], ', '::text);
@@ -424,7 +428,7 @@ def update_triggers():
             {'argname': 'clean', 'argtype': 'text', 'argmode': 'out'},
             {'argname': 'error', 'argtype': '_text', 'argmode': 'out'}],
         rettype='record',
-        definition='''
+        definition=r'''
     DECLARE
         destination_matches text[] := regexp_split_to_array(value::text, ';'::text);
         destination_matches_group text;
@@ -445,7 +449,7 @@ def update_triggers():
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
                     'Ottawa, Ontario, Canada or London, '
-                    'England)\uF8FF' || destination_matches_group]];
+                    'England)' || destination_matches_group]];
                 ELSE
                     clean_inner_val := NULL;
                     FOREACH destination_match_group IN ARRAY destination_match LOOP
@@ -457,7 +461,7 @@ def update_triggers():
                             '<State/Province Name>, <Country Name> for Canada and US,'
                             ' or <City Name>, <Country Name> for international (e.g. '
                             'Ottawa, Ontario, Canada or London, '
-                            'England)\uF8FF' || destination_matches_group]];
+                            'England)' || destination_matches_group]];
                         ELSE
                             clean_inner_val := array_to_string(
                             ARRAY[clean_inner_val,array_to_string(
@@ -484,7 +488,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'numeric'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NOT NULL THEN
             RETURN ARRAY[[field_name, 'This field must be empty']];
@@ -501,7 +505,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF (value = '') IS NOT FALSE AND value::timestamp > NOW() THEN
             RETURN ARRAY[[field_name, 'Date can’t be in the future']];
@@ -516,7 +520,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'date'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF value IS NOT NULL AND value::timestamp > NOW() THEN
             RETURN ARRAY[[field_name, 'Date can’t be in the future']];
@@ -537,7 +541,7 @@ def update_triggers():
             {'argname': 'clean', 'argtype': 'text', 'argmode': 'out'},
             {'argname': 'error', 'argtype': '_text', 'argmode': 'out'}],
         rettype='record',
-        definition='''
+        definition=r'''
     DECLARE
         vendor_matches text[] := regexp_split_to_array(value::text, ';'::text);
         vendor_matches_group text;
@@ -583,7 +587,7 @@ def update_triggers():
         name='update_record_modified_created_trigger',
         or_replace=True,
         rettype='trigger',
-        definition='''
+        definition=r'''
     DECLARE
         req_record_modified timestamp := NEW.record_modified;
         req_user_modified text := NEW.user_modified;
@@ -662,7 +666,7 @@ def update_triggers():
         name='protect_user_votes_trigger',
         or_replace=True,
         rettype='trigger',
-        definition='''
+        definition=r'''
     DECLARE
         req_user_votes int := NEW.user_votes;
         sysadmin boolean NOT NULL := (SELECT sysadmin
@@ -690,7 +694,7 @@ def update_triggers():
         or_replace=True,
         arguments=[{'argname': 'value', 'argtype': 'text'}],
         rettype='text',
-        definition='''
+        definition=r'''
     DECLARE
         truthy boolean := value ~*
             '[[:<:]](true|t|vrai|v|1|yes|y|oui|o)[[:>:]]';
@@ -714,7 +718,7 @@ def update_triggers():
             {'argname': 'value', 'argtype': 'text'},
             {'argname': 'field_name', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     DECLARE
         value text := value;
     BEGIN
@@ -742,7 +746,7 @@ def update_triggers():
             {'argname': 'value_fr', 'argtype': 'text'},
             {'argname': 'field_name_fr', 'argtype': 'text'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     BEGIN
         IF (value_en = '') IS NOT FALSE AND NOT((value_fr = '') IS NOT FALSE) THEN
             RETURN ARRAY[[field_name_en,
@@ -767,7 +771,7 @@ def update_triggers():
             {'argname': 'min', 'argtype': 'int4', 'argdefault': 2005},
             {'argname': 'max', 'argtype': 'int4', 'argdefault': 'NULL'}],
         rettype='_text',
-        definition='''
+        definition=r'''
     DECLARE
         min_val int4 := min;
         max_val int4 := max;
@@ -784,7 +788,7 @@ def update_triggers():
         IF split_part(value, '-', 1)::int < min_val OR
         split_part(value, '-', 1)::int > max_val OR
         split_part(value, '-', 2)::int - split_part(value, '-', 1)::int <> 1 THEN
-           RETURN ARRAY[[field_name, 'Invalid fiscal year: {}\uF8FF"'
+           RETURN ARRAY[[field_name, 'Invalid fiscal year: {}"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
 

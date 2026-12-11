@@ -40,8 +40,10 @@ jobs:
                     git pull --ff-only || true;
                     printf "\n${srcName}: Pulled updated code. Re-initializing in python environment..."
                     cd /srv/app;
-                    if [[ -f "$dir/requirements.txt" ]]; then
-                        pip install -r $dir/requirements.txt || true;
+                    if [[ -f "$dir/requirements-py39.txt" ]]; then
+                      pip install -r $dir/requirements-py39.txt || true;
+                    elif [[ -f "$dir/requirements.txt" ]]; then
+                      pip install -r $dir/requirements.txt || true;
                     fi;
                     if [[ -f "$dir/dev-requirements.txt" ]]; then
                         pip install -r $dir/dev-requirements.txt || true;
@@ -70,8 +72,16 @@ jobs:
           git pull --ff-only || true
           source /srv/app/venv/bin/activate
           pip install -e .
-          pip install -r requirements.txt
-          pip install -r test-requirements.txt
+          if [[ -f "./requirements-py39.txt" ]]; then
+            pip install -r requirements-py39.txt || true;
+          elif [[ -f "./requirements.txt" ]]; then
+            pip install -r requirements.txt || true;
+          fi;
+          if [[ -f "./test-requirements-py39.txt" ]]; then
+            pip install -r test-requirements-py39.txt || true;
+          elif [[ -f "./test-requirements.txt" ]]; then
+            pip install -r test-requirements.txt || true;
+          fi;
           if [[ -f "requirements-security-patch.txt" ]]; then
             pip install -r requirements-security-patch.txt
           fi;
