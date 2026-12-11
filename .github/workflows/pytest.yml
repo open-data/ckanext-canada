@@ -226,7 +226,9 @@ jobs:
                 if [[ -f "$dir/dev-requirements.txt" ]]; then
                   pip install -r $dir/dev-requirements.txt || true;
                 fi;
-                if [[ -f "$dir/test-requirements.txt" ]]; then
+                if [[ -f "$dir/test-requirements-py39.txt" ]]; then
+                  pip install -r $dir/test-requirements-py39.txt || true;
+                elif [[ -f "$dir/test-requirements.txt" ]]; then
                   pip install -r $dir/test-requirements.txt || true;
                 fi;
                 if [[ -f "$dir/setup.py" ]]; then
@@ -258,7 +260,11 @@ jobs:
           elif [[ -f "./requirements.txt" ]]; then
             pip install -r requirements.txt || true;
           fi;
-          pip install -r test-requirements.txt
+          if [[ -f "./test-requirements-py39.txt" ]]; then
+            pip install -r test-requirements-py39.txt || true;
+          elif [[ -f "./test-requirements.txt" ]]; then
+            pip install -r test-requirements.txt || true;
+          fi;
           pip install setuptools==78.1.1
           python3 setup.py develop
           cd /srv/app/src/ckan
@@ -418,10 +424,12 @@ jobs:
                       pip install -r $dir/requirements.txt || true;
                     fi;
                     if [[ -f "$dir/dev-requirements.txt" ]]; then
-                        pip install -r $dir/dev-requirements.txt || true;
+                      pip install -r $dir/dev-requirements.txt || true;
                     fi;
-                    if [[ -f "$dir/test-requirements.txt" ]]; then
-                        pip install -r $dir/test-requirements.txt || true;
+                    if [[ -f "$dir/test-requirements-py39.txt" ]]; then
+                      pip install -r $dir/test-requirements-py39.txt || true;
+                    elif [[ -f "$dir/test-requirements.txt" ]]; then
+                      pip install -r $dir/test-requirements.txt || true;
                     fi;
                     if [[ -f "$dir/setup.py" ]]; then
                         python $dir/setup.py develop || true;
@@ -448,7 +456,11 @@ jobs:
           elif [[ -f "./requirements.txt" ]]; then
             pip install -r requirements.txt || true;
           fi;
-          pip install -r test-requirements.txt
+          if [[ -f "./test-requirements-py39.txt" ]]; then
+            pip install -r test-requirements-py39.txt || true;
+          elif [[ -f "./test-requirements.txt" ]]; then
+            pip install -r test-requirements.txt || true;
+          fi;
           python3 setup.py develop
           pip install codecov-cli==11.2.3
           cd /srv/app

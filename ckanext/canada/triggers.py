@@ -249,7 +249,7 @@ def update_triggers():
     BEGIN
         IF value IS NOT NULL AND value <> '' AND NOT (value = ANY (choices)) THEN
             -- \\t is used when converting errors to string
-            RETURN ARRAY[[field_name, 'Invalid choice: {}\uF8FF"'
+            RETURN ARRAY[[field_name, 'Invalid choice: {{}}\uF8FF"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
         RETURN NULL;
@@ -267,7 +267,7 @@ def update_triggers():
     BEGIN
         IF value IS NOT NULL AND value <> '' AND LENGTH(value) > max_chars THEN
             RETURN ARRAY[[field_name,
-            'This field has a maximum length of {} characters.\uF8FF' || max_chars]];
+            'This field has a maximum length of {{}} characters.\uF8FF' || max_chars]];
         END IF;
         RETURN NULL;
     END;
@@ -319,7 +319,7 @@ def update_triggers():
     BEGIN
         IF bad_choices <> '' THEN
             -- \\t is used when converting errors to string
-            error := ARRAY[[field_name, 'Invalid choice: {}\uF8FF"'
+            error := ARRAY[[field_name, 'Invalid choice: {{}}\uF8FF"'
                 || replace(bad_choices, E'\\t', ' ') || '"']];
         END IF;
         clean := ARRAY(
@@ -383,7 +383,7 @@ def update_triggers():
         array_length(destination_match, 1) <= 1 OR
         array_length(destination_match, 1) > 3) THEN
             error := ARRAY[[field_name,
-            'Invalid format for destination: "{}". Use <City Name>, '
+            'Invalid format for destination: "{{}}". Use <City Name>, '
             '<State/Province Name>, <Country Name> for Canada and US, '
             'or <City Name>, <Country Name> for international (e.g. '
             'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
@@ -396,7 +396,7 @@ def update_triggers():
                 destination_match_group::text, '^\s*([^\s].+?)\s*$'::text);
                 IF clean_val_match IS NULL THEN
                     error := ARRAY[[field_name,
-                    'Invalid format for destination: "{}". Use <City Name>, '
+                    'Invalid format for destination: "{{}}". Use <City Name>, '
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
                     'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
@@ -441,7 +441,7 @@ def update_triggers():
                 IF array_length(destination_match, 1) <= 1 OR
                 array_length(destination_match, 1) > 3 THEN
                     error := error || ARRAY[[field_name,
-                    'Invalid format for destination: "{}". Use <City Name>, '
+                    'Invalid format for destination: "{{}}". Use <City Name>, '
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
                     'Ottawa, Ontario, Canada or London, '
@@ -453,7 +453,7 @@ def update_triggers():
                         destination_match_group::text, '^\s*([^\s].+?)\s*$'::text);
                         IF clean_inner_val_match IS NULL THEN
                             error := error || ARRAY[[field_name,
-                            'Invalid format for destination: "{}". Use <City Name>, '
+                            'Invalid format for destination: "{{}}". Use <City Name>, '
                             '<State/Province Name>, <Country Name> for Canada and US,'
                             ' or <City Name>, <Country Name> for international (e.g. '
                             'Ottawa, Ontario, Canada or London, '
@@ -784,7 +784,7 @@ def update_triggers():
         IF split_part(value, '-', 1)::int < min_val OR
         split_part(value, '-', 1)::int > max_val OR
         split_part(value, '-', 2)::int - split_part(value, '-', 1)::int <> 1 THEN
-           RETURN ARRAY[[field_name, 'Invalid fiscal year: {}\uF8FF"'
+           RETURN ARRAY[[field_name, 'Invalid fiscal year: {{}}\uF8FF"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
 

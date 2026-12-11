@@ -77,7 +77,11 @@ jobs:
           elif [[ -f "./requirements.txt" ]]; then
             pip install -r requirements.txt || true;
           fi;
-          pip install -r test-requirements.txt
+          if [[ -f "./test-requirements-py39.txt" ]]; then
+            pip install -r test-requirements-py39.txt || true;
+          elif [[ -f "./test-requirements.txt" ]]; then
+            pip install -r test-requirements.txt || true;
+          fi;
           if [[ -f "requirements-security-patch.txt" ]]; then
             pip install -r requirements-security-patch.txt
           fi;
