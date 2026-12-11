@@ -18,9 +18,13 @@ class CanadaSecurityPlugin(CkanSecurityPlugin):
     """
     Plugin for extra security
     """
-    p.implements(p.IResourceController, inherit=True)
-    p.implements(p.IValidators, inherit=True)
-    p.implements(p.IConfigurer)
+    # CkanSecurityPlugin implements:
+    #   - p.IResourceController
+    #   - p.IConfigurer
+    #   - p.IValidators
+    # p.implements(p.IResourceController, inherit=True)
+    # p.implements(p.IConfigurer)
+    # p.implements(p.IValidators, inherit=True)
     p.implements(p.IMiddleware, inherit=True)
     p.implements(p.IApiToken, inherit=True)
 

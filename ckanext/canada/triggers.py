@@ -2,6 +2,10 @@
 # type_ignore_reason: escape sequences are for pSQL, not python.
 from ckanapi import LocalCKAN
 
+# NOTE:  is the unicode character \uF8FF which is used as a split and
+#       replacement in ckanext.recombinant.errors.format_trigger_error.
+#       as the raw strings full preserve \uF8FF, we have to use the 
+
 
 def update_triggers():
     """Create/update triggers used by PD tables"""
@@ -249,7 +253,7 @@ def update_triggers():
     BEGIN
         IF value IS NOT NULL AND value <> '' AND NOT (value = ANY (choices)) THEN
             -- \\t is used when converting errors to string
-            RETURN ARRAY[[field_name, 'Invalid choice: {{}}\uF8FF"'
+            RETURN ARRAY[[field_name, 'Invalid choice: {}"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
         RETURN NULL;
@@ -267,7 +271,7 @@ def update_triggers():
     BEGIN
         IF value IS NOT NULL AND value <> '' AND LENGTH(value) > max_chars THEN
             RETURN ARRAY[[field_name,
-            'This field has a maximum length of {{}} characters.\uF8FF' || max_chars]];
+            'This field has a maximum length of {} characters.' || max_chars]];
         END IF;
         RETURN NULL;
     END;
@@ -319,7 +323,7 @@ def update_triggers():
     BEGIN
         IF bad_choices <> '' THEN
             -- \\t is used when converting errors to string
-            error := ARRAY[[field_name, 'Invalid choice: {{}}\uF8FF"'
+            error := ARRAY[[field_name, 'Invalid choice: {}"'
                 || replace(bad_choices, E'\\t', ' ') || '"']];
         END IF;
         clean := ARRAY(
@@ -383,10 +387,10 @@ def update_triggers():
         array_length(destination_match, 1) <= 1 OR
         array_length(destination_match, 1) > 3) THEN
             error := ARRAY[[field_name,
-            'Invalid format for destination: "{{}}". Use <City Name>, '
+            'Invalid format for destination: "{}". Use <City Name>, '
             '<State/Province Name>, <Country Name> for Canada and US, '
             'or <City Name>, <Country Name> for international (e.g. '
-            'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
+            'Ottawa, Ontario, Canada or London, England)' || value]];
         END IF;
         IF value <> '' AND array_length(
         destination_match, 1) > 1 AND
@@ -396,10 +400,10 @@ def update_triggers():
                 destination_match_group::text, '^\s*([^\s].+?)\s*$'::text);
                 IF clean_val_match IS NULL THEN
                     error := ARRAY[[field_name,
-                    'Invalid format for destination: "{{}}". Use <City Name>, '
+                    'Invalid format for destination: "{}". Use <City Name>, '
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
-                    'Ottawa, Ontario, Canada or London, England)\uF8FF' || value]];
+                    'Ottawa, Ontario, Canada or London, England)' || value]];
                 ELSE
                     clean_val := array_to_string(ARRAY[clean_val,
                     array_to_string(clean_val_match, ''::text)], ', '::text);
@@ -441,11 +445,11 @@ def update_triggers():
                 IF array_length(destination_match, 1) <= 1 OR
                 array_length(destination_match, 1) > 3 THEN
                     error := error || ARRAY[[field_name,
-                    'Invalid format for destination: "{{}}". Use <City Name>, '
+                    'Invalid format for destination: "{}". Use <City Name>, '
                     '<State/Province Name>, <Country Name> for Canada and US, '
                     'or <City Name>, <Country Name> for international (e.g. '
                     'Ottawa, Ontario, Canada or London, '
-                    'England)\uF8FF' || destination_matches_group]];
+                    'England)' || destination_matches_group]];
                 ELSE
                     clean_inner_val := NULL;
                     FOREACH destination_match_group IN ARRAY destination_match LOOP
@@ -453,11 +457,11 @@ def update_triggers():
                         destination_match_group::text, '^\s*([^\s].+?)\s*$'::text);
                         IF clean_inner_val_match IS NULL THEN
                             error := error || ARRAY[[field_name,
-                            'Invalid format for destination: "{{}}". Use <City Name>, '
+                            'Invalid format for destination: "{}". Use <City Name>, '
                             '<State/Province Name>, <Country Name> for Canada and US,'
                             ' or <City Name>, <Country Name> for international (e.g. '
                             'Ottawa, Ontario, Canada or London, '
-                            'England)\uF8FF' || destination_matches_group]];
+                            'England)' || destination_matches_group]];
                         ELSE
                             clean_inner_val := array_to_string(
                             ARRAY[clean_inner_val,array_to_string(
@@ -784,7 +788,7 @@ def update_triggers():
         IF split_part(value, '-', 1)::int < min_val OR
         split_part(value, '-', 1)::int > max_val OR
         split_part(value, '-', 2)::int - split_part(value, '-', 1)::int <> 1 THEN
-           RETURN ARRAY[[field_name, 'Invalid fiscal year: {{}}\uF8FF"'
+           RETURN ARRAY[[field_name, 'Invalid fiscal year: {}"'
                 || replace(value, E'\\t', ' ') || '"']];
         END IF;
 
