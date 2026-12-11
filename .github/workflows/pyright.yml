@@ -77,6 +77,13 @@ jobs:
           fi;
           python3 setup.py develop
           pip install -e 'git+https://github.com/open-data/ckanext-cloudstorage.git@canada-v2.10#egg=ckanext-cloudstorage' -r 'https://raw.githubusercontent.com/open-data/ckanext-cloudstorage/canada-v2.10/requirements.txt'
+          cd /srv/app/src/ckanext-dcat
+          git fetch origin
+          git checkout -B canada-croissant origin/canada-croissant
+          if [[ -f "requirements.txt" ]]; then
+            pip install -r requirements.txt || true
+          fi;
+          python3 setup.py develop
           cd /srv/app
       - name: Install Node Dependencies
         if: steps.gitcheckout.outcome == 'success'
