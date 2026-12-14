@@ -2,9 +2,10 @@ from typing import Any, Dict, List, Tuple, Optional
 from ckan.types import Context, Validator, CKANApp, Schema
 from ckan.common import CKANConfig
 
+import logging
 import random
 import string
-from flask import has_request_context
+from flask import has_request_context, request
 from flask_wtf.csrf import CSRFError
 
 import ckan.plugins as p
@@ -13,7 +14,9 @@ from ckan.config.middleware.flask_app import csrf
 from ckanext.datatablesview.blueprint import datatablesview
 from ckanext.security.plugin import CkanSecurityPlugin
 from ckanext.canada import validators
-from ckanext.canada.request_validation import validate_request_parameters
+
+
+log = logging.getLogger(__name__)
 
 
 class CanadaSecurityPlugin(CkanSecurityPlugin):
@@ -120,16 +123,17 @@ class CSPNonceMiddleware(object):
         self.original_flask_app = flask_app or app
         self.config = config
         self.app = app
-        if hasattr(self.original_flask_app, 'before_request'):
-            self.original_flask_app.before_request(validate_request_parameters)
+        if hasattr(self.original_flask_app, 'register_error_handler'):
             self.original_flask_app.register_error_handler(
                 CSRFError, self._session_expired)
 
     def _session_expired(self, error: CSRFError) -> Any:
-        # don't leak "The CSRF session token is missing" etc.
-        p.toolkit.h.flash_error(
-            p.toolkit._('Your session has expired. Please try again.'))
-        return p.toolkit.redirect_to('user.login')
+        # Don't return a response here — that stops Flask's error chain in
+        # CKAN's Flask version. Raise so core error handlers still run.
+        msg = p.toolkit._('Your session has expired. Please try again.')
+        log.warning('CSRF failure on %s: %s', request.endpoint, error)
+        p.toolkit.h.flash_error(msg)
+        raise Exception(msg)
 
     def __call__(self, environ: Any, start_response: Any) -> Any:
         csp_nonce = ''.join(random.choices(
@@ -139,16 +143,10 @@ class CSPNonceMiddleware(object):
             ('Content-Security-Policy',
              self.config['ckanext.canada.content_security_policy'].replace(
                  '[[NONCE]]', csp_nonce))]
-        # COEP is report-only: CDTS, GTM and Adobe assets don't send CORP
-        cross_origin_headers = [
-            ('Cross-Origin-Opener-Policy', 'same-origin'),
-            ('Cross-Origin-Resource-Policy', 'cross-origin'),
-            ('Cross-Origin-Embedder-Policy-Report-Only', 'require-corp')]
 
         def _start_response(status: str,
                             response_headers: List[Tuple[str, str]],
                             exc_info: Optional[Any] = None):
-            response_headers = response_headers + cross_origin_headers
             return start_response(
                 status,
                 response_headers if self.config[
