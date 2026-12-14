@@ -1,1 +1,0 @@
-Fixed AppScan findings: validate dashboard, user list and inventory parameters, handle login with an expired session, add SRI to third-party assets, and add COOP/CORP/COEP-Report-Only headers.
