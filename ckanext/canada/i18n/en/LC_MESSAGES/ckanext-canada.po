@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  CKAN\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 15:03+0000\n"
+"POT-Creation-Date: 2026-12-15 09:06-0500\n"
 "PO-Revision-Date: 2014-01-23 13:04+0000\n"
 "Last-Translator: Sean Hammond <sean.hammond@okfn.org>\n"
 "Language: en\n"
@@ -31,20 +31,21 @@ msgid ""
 " - Remove any leading underscores('_') from the column name.\n"
 " - Remove any leading or trailing white space from the column name.\n"
 " - Remove any double quotes('\"') from the column name.\n"
+" - Remove any period ('.') from the column name.\n"
 " - Make sure the column name is not blank."
 msgstr ""
 
-#: ckanext/canada/checks.py:20 ckanext/canada/checks.py:48
+#: ckanext/canada/checks.py:22 ckanext/canada/checks.py:50
 msgid ""
 "Column name {value} in column {column_number} is not valid for a "
 "DataStore header"
 msgstr ""
 
-#: ckanext/canada/checks.py:26
+#: ckanext/canada/checks.py:28
 msgid "Header Too Long for DataStore"
 msgstr ""
 
-#: ckanext/canada/checks.py:28
+#: ckanext/canada/checks.py:30
 msgid ""
 "Column name is too long for a DataStore header.\n"
 "\n"
@@ -52,7 +53,7 @@ msgid ""
 " - Make the column name at most 63 characters long."
 msgstr ""
 
-#: ckanext/canada/checks.py:32 ckanext/canada/checks.py:57
+#: ckanext/canada/checks.py:34 ckanext/canada/checks.py:59
 msgid ""
 "Column name {value} in column {column_number} is too long for a DataStore"
 " header"
