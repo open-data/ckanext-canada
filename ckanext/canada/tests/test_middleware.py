@@ -150,3 +150,14 @@ class TestCanadaMiddleware(CanadaTestBase):
 
         assert 'Content-Security-Policy' in response.headers
         assert 'nonce-%s' % nonce_value in response.headers['Content-Security-Policy']
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    @change_config('WTF_CSRF_ENABLED', True)
+    def test_login_without_session(self, app):
+        # Handler flashes a generic message then raises so Flask/CKAN
+        # error middleware can render the response (no CSRF leak).
+        response = app.post('/user/login', data={'login': 'x', 'password': 'x'},
+                            follow_redirects=False)
+
+        assert 'CSRF' not in response.get_data(as_text=True)
+        assert 'session token' not in response.get_data(as_text=True).lower()

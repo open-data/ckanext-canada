@@ -1,0 +1,1 @@
+Fixed AppScan findings: Subresource Integrity for third-party assets (Loop11, Font Awesome, rateit) and safer handling when login CSRF/session is missing. Parameter validation lives in open-data/ckan#246 and open-data/ckanext-recombinant#168; COOP/CORP/COEP-Report-Only headers to be set in NGINX.
