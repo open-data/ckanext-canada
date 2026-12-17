@@ -236,6 +236,10 @@ def _generate_data(version: int):
         writer = csv.DictWriter(f, PROGRAM_ID_HEADERS)
         writer.writeheader()
         for program_id, program_data in sorted_program_id_map.items():
+            if 'org_years' not in program_data or not program_data['org_years']:
+                print('Program ID "%s" has no assignable open.canada.ca '
+                      'Organizations. Removing...' % program_id)
+                continue
             writer.writerow({
                 'program_id': program_id,
                 'label_en': program_data['label_en'],
@@ -318,6 +322,10 @@ def _generate_data(version: int):
         writer = csv.DictWriter(f, SERVICE_ID_HEADERS)
         writer.writeheader()
         for service_id, service_data in sorted_service_id_map.items():
+            if 'org_years' not in service_data or not service_data['org_years']:
+                print('Service ID "%s" has no assignable open.canada.ca '
+                      'Organizations. Removing...' % service_id)
+                continue
             writer.writerow({
                 'service_id': service_id,
                 'label_en': service_data['label_en'],
