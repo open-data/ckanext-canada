@@ -13,8 +13,9 @@ jobs:
 
       - name: Run Ref Data Generation
         run: |
+          VERSION="v$(echo '${{ github.event.issue.title }}' | grep -oP '\[v\K[0-9]+' || echo '2')";
           cd bin;
-          python service_generate_reference_data.py v1;
+          python service_generate_reference_data.py "$VERSION";
 
       - name: Create Pull Request
         id: crpr

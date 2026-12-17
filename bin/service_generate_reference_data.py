@@ -48,11 +48,11 @@ ORG_VARIANTS_FILENAME = {
 }
 PROGRAM_IDS_FILENAME = {
     1: 'program_list.csv',
-    2: 'https://raw.githubusercontent.com/gcperformance/utilities/refs/heads/master/goc-service-program.csv',
+    2: 'https://open.canada.ca/data/dataset/a35cf382-690c-4221-a971-cf0fd189a46f/resource/8d3cd22d-15b0-468a-bb75-c1e736107c45/download/programs.csv',
 }
 SERVICE_IDS_FILENAME = {
     1: 'sid_registry.csv',
-    2: 'https://raw.githubusercontent.com/gcperformance/utilities/refs/heads/master/goc-service-id-registry.csv',
+    2: 'https://open.canada.ca/data/dataset/3ac0d080-6149-499a-8b06-7ce5f00ec56c/resource/4c91c306-6a12-41da-b5f4-55b44ce49c5f/download/goc-service-id-registry.csv',
 }
 
 NOT_IN_USE = 'id not used'
@@ -84,6 +84,7 @@ def _generate_data(version: int):
     # get available org abbreviations on open gov
     open_orgs = []
     skipped_orgs = set()
+    print('Gathering ogranizations for open.canada.ca')
     with requests.get(ORG_LIST_URI, stream=True, headers=REQUEST_HEADERS) as response:
         open_orgs = response.json()['result']
     assert open_orgs
@@ -94,6 +95,7 @@ def _generate_data(version: int):
     service_ids_uri = None
     release_uri = RELEASE_URI[version]
     if release_uri:
+        print('Checking files from github release (%s)' % release_uri)
         with requests.get(release_uri, stream=False) as response:
             release_assets = response.json()['assets']
             for f in release_assets:
@@ -107,6 +109,7 @@ def _generate_data(version: int):
                     service_ids_uri = f['browser_download_url']
                     continue
     else:
+        print('Not using github release files')
         org_variants_uri = ORG_VARIANTS_FILENAME[version]
         program_ids_uri = PROGRAM_IDS_FILENAME[version]
         service_ids_uri = SERVICE_IDS_FILENAME[version]
@@ -116,6 +119,7 @@ def _generate_data(version: int):
 
     # compile list of Open Canada org abbreviations and Service Inventory org_ids
     org_id_abbr_map = {}
+    print('Building organization mapping from %s' % org_variants_uri)
     with requests.get(org_variants_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
         delimiter = ';' if version == 1 else ','
@@ -140,31 +144,62 @@ def _generate_data(version: int):
     assert org_id_abbr_map
 
     # compile map of program_ids
+    # NOTE: for v2, base it off of existing SI Team's logic found:
+    #       https://github.com/gcperformance/service-data/blob/master/src/utils.py
+    #       ala program_list_2
     program_id_map = {}
+    print('Building program mapping from %s' % program_ids_uri)
     with requests.get(program_ids_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
         delimiter = ';' if version == 1 else ','
         c = csv.DictReader(response.iter_lines(decode_unicode=True),
                            delimiter=delimiter)
 
-        # FIXME: need org_id, program_en, program_fr
-        assert 'org_id' in c.fieldnames
-        assert 'program_id' in c.fieldnames
-        assert 'latest_valid_fy' in c.fieldnames
-        assert 'program_en' in c.fieldnames
-        assert 'program_fr' in c.fieldnames
+        keys = {
+            'org_id': 'org_id',
+            'program_id': 'program_id',
+            'latest_valid_fy': 'latest_valid_fy',
+            'program_en': 'program_en',
+            'program_fr': 'program_fr',
+        }
+        if version == 1:
+            assert 'org_id' in c.fieldnames
+            assert 'program_id' in c.fieldnames
+            assert 'latest_valid_fy' in c.fieldnames
+            assert 'program_en' in c.fieldnames
+            assert 'program_fr' in c.fieldnames
+        else:
+            assert 'organization_id' in c.fieldnames
+            assert 'program_code' in c.fieldnames
+            assert 'year' in c.fieldnames
+            assert 'name_en' in c.fieldnames
+            assert 'name_fr' in c.fieldnames
+            keys = {
+                'org_id': 'organization_id',
+                'program_id': 'program_code',
+                'latest_valid_fy': 'year',
+                'program_en': 'name_en',
+                'program_fr': 'name_fr',
+            }
 
         for row in c:
-            if not row['program_id']:
+            if version == 2:
+                if not row['year']:
+                    continue
+                _year = _clean_intake_text(row['year'])
+                if int(_year) < 2018:
+                    continue
+                row['year'] = str('%s-%s' % (int(_year), int(_year) + 1))
+            if not row[keys['program_id']]:
                 continue
-            program_id = _clean_intake_text(row['program_id'])
+            program_id = _clean_intake_text(row[keys['program_id']])
             if not program_id:
                 continue
             if program_id not in program_id_map:
                 program_id_map[program_id] = {}
 
-            label_en = _clean_intake_text(row['program_en'])
-            label_fr = _clean_intake_text(row['program_fr'])
+            label_en = _clean_intake_text(row[keys['program_en']])
+            label_fr = _clean_intake_text(row[keys['program_fr']])
             if 'label_en' not in program_id_map[program_id]:
                 # take first occuring label
                 program_id_map[program_id]['label_en'] = label_en
@@ -172,11 +207,11 @@ def _generate_data(version: int):
                 # take first occuring label
                 program_id_map[program_id]['label_fr'] = label_fr
 
-            org = _clean_intake_text(row['org_id'])
+            org = _clean_intake_text(row[keys['org_id']])
             if org not in org_id_abbr_map:
                 # org not in open gov, skip
                 if org not in skipped_orgs:
-                    print('Organization %s not available '
+                    print('Organization "%s" not available '
                           'in Open Gov Registry. Skipping...' % org)
                     skipped_orgs.add(org)
                 continue
@@ -187,7 +222,7 @@ def _generate_data(version: int):
                     program_id_map[program_id]['org_years'] = {}
                 if _org not in program_id_map[program_id]['org_years']:
                     program_id_map[program_id]['org_years'][_org] = []
-                year = _clean_intake_text(row['latest_valid_fy'])
+                year = _clean_intake_text(row[keys['latest_valid_fy']])
                 if year in program_id_map[program_id]['org_years'][_org]:
                     continue
                 program_id_map[program_id]['org_years'][_org].append(year)
@@ -196,6 +231,7 @@ def _generate_data(version: int):
     sorted_program_id_map = dict(sorted(program_id_map.items()))
 
     # write program_id ref data
+    print('Writing program reference data to %s' % PROGRAM_ID_OUTPUT_FILE)
     with open(PROGRAM_ID_OUTPUT_FILE, 'w') as f:
         writer = csv.DictWriter(f, PROGRAM_ID_HEADERS)
         writer.writeheader()
@@ -209,6 +245,7 @@ def _generate_data(version: int):
 
     # write service_id ref data
     service_id_map = {}
+    print('Building service mapping from %s' % service_ids_uri)
     with requests.get(service_ids_uri, stream=True) as response:
         response.encoding = 'utf-8-sig'
         delimiter = ','
@@ -255,7 +292,7 @@ def _generate_data(version: int):
             if org not in org_id_abbr_map:
                 # org not in open gov, skip
                 if org not in skipped_orgs:
-                    print('Organization %s not available '
+                    print('Organization "%s" not available '
                           'in Open Gov Registry. Skipping...' % org)
                     skipped_orgs.add(org)
                 continue
@@ -276,7 +313,7 @@ def _generate_data(version: int):
     assert service_id_map
 
     sorted_service_id_map = dict(sorted(service_id_map.items()))
-
+    print('Writing service reference data to %s' % SERVICE_ID_OUTPUT_FILE)
     with open(SERVICE_ID_OUTPUT_FILE, 'w') as f:
         writer = csv.DictWriter(f, SERVICE_ID_HEADERS)
         writer.writeheader()
@@ -290,12 +327,19 @@ def _generate_data(version: int):
 
 
 if __name__ == '__main__':
-    version = VERSION_MATCH.match(sys.argv[1])
+    try:
+        version = VERSION_MATCH.match(sys.argv[1])
+    except IndexError:
+        print('Must provide a version: v1 | v2')
+        sys.exit(1)
     if not version:
-        raise Exception('Must provide a version: v1 | v2')
+        print('Must provide a version: v1 | v2')
+        sys.exit(1)
     else:
         version = int(version.group(1))
     if version > 2:
-        raise Exception('Only supports versions 1-2')
+        print('Only supports versions 1-2')
+        sys.exit(1)
     print('Executing v%s generation code...' % version)
     _generate_data(version)
+    sys.exit(0)
