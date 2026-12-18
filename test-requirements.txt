@@ -9,3 +9,4 @@ pytest-cov==3.0.0
 coverage==7.7.1
 junitparser==3.2.0
 junit2html==31.0.2
+pyfakefs==6.3.2

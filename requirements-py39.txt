@@ -1,0 +1,20 @@
+ckanapi>=2.1
+lxml
+geojson==2.3.0
+geomet==0.2.0.post2
+docopt
+pyyaml==6.0.1
+pytz
+babel
+rdflib-jsonld
+backports.ssl-match-hostname>=3.5.0.1
+configparser>=3.5.0
+openpyxl==2.6.4
+python-dateutil==2.8.2  # 2.9.0 breaks stuff in PY2 (March 1 2024)
+beautifulsoup4==4.11.1
+cryptography==45.0.7
+pydantic==2.10.6
+typing_extensions==4.12.2
+greenlet==3.2.4  # req for uwsgi workers
+gevent==25.5.1  # req for uwsgi workers
+types-psycopg2==2.9.21.20251012
