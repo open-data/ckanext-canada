@@ -139,10 +139,24 @@ class CSPNonceMiddleware(object):
         csp_nonce = ''.join(random.choices(
                 string.ascii_letters + string.digits, k=22))
         environ['CSP_NONCE'] = csp_nonce
-        csp_header = [
-            ('Content-Security-Policy',
-             self.config['ckanext.canada.content_security_policy'].replace(
-                 '[[NONCE]]', csp_nonce))]
+        csp_value = self.config[
+            'ckanext.canada.content_security_policy'].replace(
+                '[[NONCE]]', csp_nonce)
+        # Keep framing limited to this site and approved GC hosts unless
+        # the configured policy already sets frame-ancestors.
+        if 'frame-ancestors' not in csp_value:
+            hosts = self.config.get('ckanext.canada.allowed_frame_hosts') or []
+            ancestors = ["'self'"]
+            for host in hosts:
+                host = str(host).strip()
+                if not host:
+                    continue
+                if not host.startswith('http'):
+                    host = 'https://' + host
+                ancestors.append(host)
+            csp_value = csp_value.rstrip().rstrip(';') + \
+                '; frame-ancestors ' + ' '.join(ancestors) + ';'
+        csp_header = [('Content-Security-Policy', csp_value)]
 
         def _start_response(status: str,
                             response_headers: List[Tuple[str, str]],

@@ -32,9 +32,8 @@ groups:
       - key: ckanext.canada.allowed_frame_hosts
         default: ['canada.ca', '*.canada.ca', '*.gc.ca']
         description: |
-          A list of hostnames that are allowed to iFrame web content.
-          This is only used to display to end users, not to define values
-          in frame-ancestors.
+          A list of hostnames that are allowed to embed this site.
+          Used for the CSP frame-ancestors directive and embed help text.
         required: false
         type: list
       - key: ckanext.canada.environment
