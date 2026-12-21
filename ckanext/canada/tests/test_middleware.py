@@ -150,3 +150,61 @@ class TestCanadaMiddleware(CanadaTestBase):
 
         assert 'Content-Security-Policy' in response.headers
         assert 'nonce-%s' % nonce_value in response.headers['Content-Security-Policy']
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    @change_config('ckanext.canada.disable_content_security_policy', False)
+    @change_config('ckanext.canada.content_security_policy', "default-src 'self';")
+    def test_csp_frame_ancestors_added(self, app):
+        response = app.get('/user/login', status=200)
+        csp = response.headers['Content-Security-Policy']
+        assert "frame-ancestors 'self'" in csp
+        assert 'https://canada.ca' in csp
+        assert 'https://*.canada.ca' in csp
+        assert 'https://*.gc.ca' in csp
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    @change_config('ckanext.canada.disable_content_security_policy', False)
+    @change_config(
+        'ckanext.canada.content_security_policy',
+        "default-src 'self'; frame-ancestors 'none';")
+    def test_csp_frame_ancestors_not_overridden(self, app):
+        response = app.get('/user/login', status=200)
+        csp = response.headers['Content-Security-Policy']
+        assert "frame-ancestors 'none'" in csp
+        assert 'https://canada.ca' not in csp
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    @change_config('WTF_CSRF_ENABLED', True)
+    def test_login_without_session(self, app):
+        # Handler flashes a generic message then raises so Flask/CKAN
+        # error middleware can render the response (no CSRF leak).
+        response = app.post('/user/login', data={'login': 'x', 'password': 'x'},
+                            follow_redirects=False)
+
+        assert 'CSRF' not in response.get_data(as_text=True)
+        assert 'session token' not in response.get_data(as_text=True).lower()
+
+
+@pytest.mark.usefixtures('with_request_context')
+class TestCanadaPublicRoutes(CanadaTestBase):
+    def test_anon_user_list_is_hidden(self, app):
+        # canada_security rewrites anonymous 403 responses to 404
+        app.get('/user/', status=404)
+
+    @mock.patch.object(h, 'is_registry_domain', lambda: False)
+    def test_portal_inventory_redirects_to_dataset_search(self, app):
+        response = app.get('/inventory/', follow_redirects=False)
+        assert response.status_code in (301, 302, 303)
+        assert '/dataset' in response.headers['Location']
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    def test_registry_inventory_anon_is_hidden(self, app):
+        app.get('/inventory/', status=404)
+
+    @mock.patch.object(h, 'is_registry_domain', lambda: False)
+    def test_portal_info_search_is_public(self, app):
+        app.get('/info/', status=200)
+
+    @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
+    def test_registry_info_anon_is_hidden(self, app):
+        app.get('/info/', status=404)

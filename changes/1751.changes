@@ -1,0 +1,1 @@
+Fixed AppScan findings: append CSP frame-ancestors ('self' plus configured allowed_frame_hosts) when missing, and document that /user/, /inventory/, and /info/ are legitimate routes (anonymous access stays blocked where intended).

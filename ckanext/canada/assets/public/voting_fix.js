@@ -22,6 +22,18 @@ function load_voting_scripts(){
         '/modules/contrib/webform/css/webform.element.rating.css?cv=' + cacheVersion
       ];
 
+      const votingIntegrity = {
+        'https://cdn.jsdelivr.net/gh/gjunge/rateit.js@1.1.2/scripts/jquery.rateit.min.js': 'sha384-x+K2Ppv4Bw0IlZO0fUgS5JHYMMtHoUeZU7/JnDb636CaDDOOm/ZYGLgYLQ9Ns9aI',
+        'https://cdn.jsdelivr.net/gh/gjunge/rateit.js@1.1.2/scripts/rateit.css': 'sha384-AzBQDtEGuTVCh2soc6Ph4tEeZfKkhdmL9p+pn6JqDnqqmiJGeCR0irJ4EuhKj01c'
+      };
+
+      function set_integrity(_element, _source){
+        if( votingIntegrity.hasOwnProperty(_source) ){
+          _element.integrity = votingIntegrity[_source];
+          _element.crossOrigin = 'anonymous';
+        }
+      }
+
       function insert_voting_scripts(){
 
         setTimeout(function(){
@@ -37,6 +49,7 @@ function load_voting_scripts(){
 
             var script = document.createElement('script');
             script.type = 'text/javascript';
+            set_integrity(script, _scriptSource);
             script.src = _scriptSource;
             script.setAttribute('nonce', nonceValue);
             document.head.appendChild(script);
@@ -48,6 +61,7 @@ function load_voting_scripts(){
             var link = document.createElement('link');
             link.rel = 'stylesheet';
             link.media = 'all';
+            set_integrity(link, _styleSource);
             link.href = _styleSource;
             link.setAttribute('nonce', nonceValue);
             document.head.appendChild(link);
