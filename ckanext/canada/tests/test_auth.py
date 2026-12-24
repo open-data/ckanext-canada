@@ -68,6 +68,8 @@ class TestCanadaAuth(CanadaTestBase):
             '_upsert',
             '_insert',
             'job_list',  # special case for Canada plugin
+            # should not be allowed to increase a db sequence
+            'datastore_sequence_next',
         ]
 
         # org admins cannot do things

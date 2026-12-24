@@ -357,9 +357,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'text', 'id': 'date'},
-            {'type': 'text', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'text', 'id': 'date', 'info': {}},
+            {'type': 'text', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [
@@ -387,9 +387,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'timestamp', 'id': 'date'},
-            {'type': 'numeric', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'timestamp', 'id': 'date', 'info': {}},
+            {'type': 'numeric', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [
@@ -443,9 +443,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'text', 'id': 'date'},
-            {'type': 'text', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'text', 'id': 'date', 'info': {}},
+            {'type': 'text', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [
@@ -473,9 +473,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'timestamp', 'id': 'date'},
-            {'type': 'numeric', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'timestamp', 'id': 'date', 'info': {}},
+            {'type': 'numeric', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [
@@ -503,9 +503,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'text', 'id': 'date'},
-            {'type': 'text', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'text', 'id': 'date', 'info': {}},
+            {'type': 'text', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [
@@ -533,9 +533,9 @@ class TestDatastoreXloader(CanadaTestBase):
         fields, records = self._get_ds_records()
 
         expected_fields = [
-            {'type': 'timestamp', 'id': 'date'},
-            {'type': 'numeric', 'id': 'temperature'},
-            {'type': 'text', 'id': 'place'}
+            {'type': 'timestamp', 'id': 'date', 'info': {}},
+            {'type': 'numeric', 'id': 'temperature', 'info': {}},
+            {'type': 'text', 'id': 'place', 'info': {}}
         ]
 
         expected_records = [

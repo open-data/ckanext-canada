@@ -65,7 +65,7 @@ class TestXlsUpload(CanadaTestBase):
         current_user = model.User.get(self.editor['name'])
         with mock.patch('ckan.lib.helpers.current_user', current_user):
             flask.g.user = self.editor['name']
-            wb = excel_template('wrongdoing', self.org)
+            wb, _choice_fields = excel_template('wrongdoing', self.org)
             f = tempfile.NamedTemporaryFile(suffix=".xlsx")
             wb.save(f.name)
             with pytest.raises(BadExcelData) as e:
@@ -82,12 +82,13 @@ class TestXlsUpload(CanadaTestBase):
         current_user = model.User.get(self.editor['name'])
         with mock.patch('ckan.lib.helpers.current_user', current_user):
             flask.g.user = self.editor['name']
-            wb = excel_template('wrongdoing', self.org)
+            wb, choice_fields = excel_template('wrongdoing', self.org)
             f = tempfile.NamedTemporaryFile(suffix=".xlsx")
 
             # Enter the example record into the excel template
             record = get_chromo('wrongdoing')['examples']['record']
-            wb = append_data(wb, [record], get_chromo('wrongdoing'))
+            wb = append_data(wb, [record], get_chromo('wrongdoing'),
+                             edit_using__id=False, choice_fields=choice_fields)
             wb.save(f.name)
 
             _process_upload_file(
@@ -129,12 +130,13 @@ class TestXlsUpload(CanadaTestBase):
         current_user = model.User.get(self.editor['name'])
         with mock.patch('ckan.lib.helpers.current_user', current_user):
             flask.g.user = self.editor['name']
-            wb = excel_template('wrongdoing', self.org)
+            wb, choice_fields = excel_template('wrongdoing', self.org)
             f = tempfile.NamedTemporaryFile(suffix=".xlsx")
 
             # Enter the example record into the excel template
             record = get_chromo('wrongdoing')['examples']['record']
-            wb = append_data(wb, [record], get_chromo('wrongdoing'))
+            wb = append_data(wb, [record], get_chromo('wrongdoing'),
+                             edit_using__id=False, choice_fields=choice_fields)
             wb.save(f.name)
 
             _process_upload_file(
@@ -151,7 +153,7 @@ class TestXlsUpload(CanadaTestBase):
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_upload_wrong_type(self):
         flask.g.user = self.editor['name']
-        wb = excel_template('travela', self.org)
+        wb, _choice_fields = excel_template('travela', self.org)
         f = tempfile.NamedTemporaryFile(suffix=".xlsx")
         wb.save(f.name)
         with pytest.raises(BadExcelData) as e:

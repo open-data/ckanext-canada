@@ -157,6 +157,13 @@
               </a>
             </li>
           {%- endif -%}
+          {%- if h.plugin_loaded('croissant') and pkg.type not in h.recombinant_get_types() -%}
+            <li class="list-group-item canada-border-none">
+              <a href="{{- h.url_for(pkg.type + '.read', id=pkg.id) -}}/croissant.jsonld" rel="nofollow">
+                {{- _('Croissant ML') -}}
+              </a>
+            </li>
+          {%- endif -%}
         </ul>
       </li>
       {% if h.plugin_loaded('citeproc') and pkg.type not in h.recombinant_get_types() and h.show_citations_for(pkg.type or 'dataset') %}

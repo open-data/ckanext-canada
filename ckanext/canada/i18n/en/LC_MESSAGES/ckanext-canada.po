@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  CKAN\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 15:50+0000\n"
+"POT-Creation-Date: 2026-12-24 11:56-0500\n"
 "PO-Revision-Date: 2014-01-23 13:04+0000\n"
 "Last-Translator: Sean Hammond <sean.hammond@okfn.org>\n"
 "Language: en\n"
@@ -31,20 +31,21 @@ msgid ""
 " - Remove any leading underscores('_') from the column name.\n"
 " - Remove any leading or trailing white space from the column name.\n"
 " - Remove any double quotes('\"') from the column name.\n"
+" - Remove any period ('.') from the column name.\n"
 " - Make sure the column name is not blank."
 msgstr ""
 
-#: ckanext/canada/checks.py:20 ckanext/canada/checks.py:48
+#: ckanext/canada/checks.py:22 ckanext/canada/checks.py:50
 msgid ""
 "Column name {value} in column {column_number} is not valid for a "
 "DataStore header"
 msgstr ""
 
-#: ckanext/canada/checks.py:26
+#: ckanext/canada/checks.py:28
 msgid "Header Too Long for DataStore"
 msgstr ""
 
-#: ckanext/canada/checks.py:28
+#: ckanext/canada/checks.py:30
 msgid ""
 "Column name is too long for a DataStore header.\n"
 "\n"
@@ -52,7 +53,7 @@ msgid ""
 " - Make the column name at most 63 characters long."
 msgstr ""
 
-#: ckanext/canada/checks.py:32 ckanext/canada/checks.py:57
+#: ckanext/canada/checks.py:34 ckanext/canada/checks.py:59
 msgid ""
 "Column name {value} in column {column_number} is too long for a DataStore"
 " header"
@@ -3029,7 +3030,7 @@ msgid "Activity Stream"
 msgstr ""
 
 #: ckanext/canada/templates/organization/activity_stream.html:11
-#: ckanext/canada/templates/package/read_base.html:176
+#: ckanext/canada/templates/package/read_base.html:183
 msgid "Atom Feed"
 msgstr ""
 
@@ -3309,7 +3310,7 @@ msgstr ""
 #: ckanext/canada/templates/package/read_base.html:80
 #: ckanext/canada/templates/package/read_base.html:89
 #: ckanext/canada/templates/package/read_base.html:105
-#: ckanext/canada/templates/package/read_base.html:182
+#: ckanext/canada/templates/package/read_base.html:189
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:22
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:28
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:34
@@ -3408,22 +3409,22 @@ msgid "Delivery Point:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:235
-#: ckanext/canada/templates/package/read_base.html:203
+#: ckanext/canada/templates/package/read_base.html:210
 msgid "City:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:238
-#: ckanext/canada/templates/package/read_base.html:206
+#: ckanext/canada/templates/package/read_base.html:213
 msgid "Administrative Area:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:241
-#: ckanext/canada/templates/package/read_base.html:205
+#: ckanext/canada/templates/package/read_base.html:212
 msgid "Postal Code:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:244
-#: ckanext/canada/templates/package/read_base.html:204
+#: ckanext/canada/templates/package/read_base.html:211
 msgid "Country:"
 msgstr ""
 
@@ -3520,43 +3521,47 @@ msgstr ""
 msgid "DCAT (XML)"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:167
+#: ckanext/canada/templates/package/read_base.html:163
+msgid "Croissant ML"
+msgstr ""
+
+#: ckanext/canada/templates/package/read_base.html:174
 msgid "FGP Metadata:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:169
+#: ckanext/canada/templates/package/read_base.html:176
 msgid "HNAP ISO:19115 Metadata Record"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:189
+#: ckanext/canada/templates/package/read_base.html:196
 msgid "Data Contact"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:189
+#: ckanext/canada/templates/package/read_base.html:196
 msgid "Distributor Contact"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:198
+#: ckanext/canada/templates/package/read_base.html:205
 msgid "Organization Name:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:199
+#: ckanext/canada/templates/package/read_base.html:206
 msgid "Telephone Number:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:200
+#: ckanext/canada/templates/package/read_base.html:207
 msgid "Email:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:201
+#: ckanext/canada/templates/package/read_base.html:208
 msgid "Contact Form:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:202
+#: ckanext/canada/templates/package/read_base.html:209
 msgid "Address:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:207
+#: ckanext/canada/templates/package/read_base.html:214
 msgid "Role:"
 msgstr ""
 

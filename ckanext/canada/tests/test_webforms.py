@@ -412,6 +412,15 @@ class TestRecombinantWebForms(CanadaTestBase):
         if not record:
             record = self.example_nil_record.copy() if is_nil else self.example_record.copy()
         lc.action.datastore_upsert(resource_id=resource_id, records=[record])
+        if return_field == '_id':
+            filters = {}
+            _chromo = self.nil_chromo if is_nil else self.chromo
+            for f in _chromo['datastore_primary_key']:
+                filters[f] = record[f]
+            result = lc.action.datastore_search(resource_id=resource_id, filters=filters)
+            assert result['records']
+            assert '_id' in result['records'][0]
+            return result['records'][0]['_id']
         return rval['resources'][1][return_field] if is_nil else rval['resources'][0][return_field]
 
     def _lc_pd_template(self, org=None):
@@ -535,7 +544,7 @@ class TestRecombinantWebForms(CanadaTestBase):
                            environ_overrides=self.environ_overrides_member, status=403,
                            follow_redirects=False)  # no need for redirects
 
-        assert 'Unauthorized to create a resource for this package' in response.body
+        assert 'Unauthorized to create a record for this resource' in response.body
 
         pd_record_form = self._filled_create_single_record_form()
         response = app.post(offset,
@@ -545,7 +554,7 @@ class TestRecombinantWebForms(CanadaTestBase):
                             status=403,
                             follow_redirects=False)  # no need for redirects
 
-        assert 'Unauthorized to create a resource for this package' in response.body
+        assert 'Unauthorized to create a record for this resource' in response.body
 
     @mock.patch.object(h, 'flash_notice', flashes.mock_flash)
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
@@ -569,7 +578,7 @@ class TestRecombinantWebForms(CanadaTestBase):
                             environ_overrides=self.environ_overrides_editor,
                             follow_redirects=True)  # expecting redirect
 
-        assert 'Record Created' in response.body
+        assert 'Record created' in response.body
 
     @mock.patch.object(h, 'flash_notice', flashes.mock_flash)
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
@@ -593,23 +602,23 @@ class TestRecombinantWebForms(CanadaTestBase):
                             environ_overrides=self.environ_overrides_system,
                             follow_redirects=True)  # expecting redirect
 
-        assert 'Record Created' in response.body
+        assert 'Record created' in response.body
 
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_member_cannot_update_single_record(self, app):
-        self._lc_create_pd_record()
+        rcid = self._lc_create_pd_record(return_field='_id')
 
         offset = h.url_for('recombinant.update_record',
                            resource_name=self.pd_type,
                            owner_org=self.org['name'],
-                           pk=self.example_record['request_number'])
+                           _id=rcid)
         # members should not be able to acces update_pd_record endpoint
         response = app.get(offset, extra_environ=self.extra_environ_member,
                            environ_overrides=self.environ_overrides_member,
                            status=403,
                            follow_redirects=False)  # no need for redirects
 
-        assert 'Unauthorized to update dataset' in response.body
+        assert 'Unauthorized to update a record for this resource' in response.body
 
         pd_record_form = self._filled_create_single_record_form()
         pd_record_form['summary_en'] = 'New Summary EN'
@@ -621,18 +630,18 @@ class TestRecombinantWebForms(CanadaTestBase):
                             status=403,
                             follow_redirects=False)  # no need for redirects
 
-        assert 'Unauthorized to update dataset' in response.body
+        assert 'Unauthorized to update a record for this resource' in response.body
 
     @mock.patch.object(h, 'flash_notice', flashes.mock_flash)
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_editor_can_update_single_record(self, app):
-        self._lc_create_pd_record()
+        rcid = self._lc_create_pd_record(return_field='_id')
 
         offset = h.url_for('recombinant.update_record',
                            resource_name=self.pd_type,
                            owner_org=self.org['name'],
-                           pk=self.example_record['request_number'])
+                           _id=rcid)
         response = app.get(offset, extra_environ=self.extra_environ_editor,
                            environ_overrides=self.environ_overrides_editor,
                            follow_redirects=False)  # no need for redirects
@@ -648,18 +657,18 @@ class TestRecombinantWebForms(CanadaTestBase):
                             environ_overrides=self.environ_overrides_editor,
                             follow_redirects=True)  # expecting redirect
 
-        assert 'Record {} Updated'.format(self.example_record['request_number']) in response.body
+        assert 'Record {} updated'.format(self.example_record['request_number']) in response.body
 
     @mock.patch.object(h, 'flash_notice', flashes.mock_flash)
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_admin_can_update_single_record(self, app):
-        self._lc_create_pd_record()
+        rcid = self._lc_create_pd_record(return_field='_id')
 
         offset = h.url_for('recombinant.update_record',
                            resource_name=self.pd_type,
                            owner_org=self.org['name'],
-                           pk=self.example_record['request_number'])
+                           _id=rcid)
         response = app.get(offset, extra_environ=self.extra_environ_system,
                            environ_overrides=self.environ_overrides_system,
                            follow_redirects=False)  # no need for redirects
@@ -675,7 +684,7 @@ class TestRecombinantWebForms(CanadaTestBase):
                             environ_overrides=self.environ_overrides_system,
                             follow_redirects=True)  # expecting redirect
 
-        assert 'Record {} Updated'.format(self.example_record['request_number']) in response.body
+        assert 'Record {} updated'.format(self.example_record['request_number']) in response.body
 
     def _filled_create_single_record_form(self):
         return {
@@ -757,7 +766,7 @@ class TestRecombinantWebForms(CanadaTestBase):
             assert v[2] == self.example_record['request_number']
             assert v[3] == self.example_record['summary_en']
             assert v[4] == self.example_record['summary_fr']
-            assert v[5] == self.example_record['disposition']
+            assert v[5] == self.example_record['disposition'] or v[5] == 'DP: Disclosed in part'
             assert int(v[6]) == int(self.example_record['pages'])
             assert v[7] == self.example_record['comments_en']
             assert v[8] == self.example_record['comments_fr']
@@ -789,7 +798,7 @@ class TestRecombinantWebForms(CanadaTestBase):
 
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_member_cannot_upload_records(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         template_file = self._populate_good_template_file(template)
 
         offset = h.url_for('recombinant.preview_table',
@@ -819,7 +828,7 @@ class TestRecombinantWebForms(CanadaTestBase):
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_editor_can_upload_records(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         template_file = self._populate_good_template_file(template)
 
         offset = h.url_for('recombinant.preview_table',
@@ -847,7 +856,7 @@ class TestRecombinantWebForms(CanadaTestBase):
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_admin_can_upload_records(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         template_file = self._populate_good_template_file(template)
 
         offset = h.url_for('recombinant.preview_table',
@@ -873,7 +882,7 @@ class TestRecombinantWebForms(CanadaTestBase):
 
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_member_cannot_validate_upload(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         good_template_file = self._populate_good_template_file(template)
 
         offset = h.url_for('recombinant.preview_table',
@@ -903,7 +912,7 @@ class TestRecombinantWebForms(CanadaTestBase):
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_editor_can_validate_upload(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         good_template_file = self._populate_good_template_file(template)
         bad_template_file = self._populate_bad_template_file(template)
 
@@ -946,7 +955,7 @@ class TestRecombinantWebForms(CanadaTestBase):
     @mock.patch.object(h, 'get_flashed_messages', flashes.mock_get_flashed_messages)
     @mock.patch.object(h, 'is_registry_domain', mock_is_registry_domain)
     def test_admin_can_validate_upload(self, app):
-        template = self._lc_pd_template()
+        template, _choice_fields = self._lc_pd_template()
         good_template_file = self._populate_good_template_file(template)
         bad_template_file = self._populate_bad_template_file(template)
 

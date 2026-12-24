@@ -26,10 +26,14 @@ setup(
     canada_logic=ckanext.canada.plugin:CanadaLogicPlugin
     canada_theme=ckanext.canada.plugin:CanadaThemePlugin
 
+    [ckan.rdf.profiles]
+    canada_croissant=ckanext.canada.profiles.croissant:CanadaCroissantProfile
+
     [babel.extractors]
     ckan = ckan.lib.extract:extract_ckan
     pd = ckanext.canada.extract:extract_pd
     """,
+
     message_extractors={
         'ckanext': [
             ('**/tables/**.yaml', 'pd', None),

@@ -15,7 +15,9 @@ class DatastoreInvalidHeader(HeaderError):
                        "underscores('_') from the column name.\n - Remove "
                        "any leading or trailing white space from the column "
                        "name.\n - Remove any double quotes('\"') from the "
-                       "column name.\n - Make sure the column name is not blank."))
+                       "column name.\n - Remove any period ('.') from the "
+                       "column name.\n - Make sure the column name is not "
+                       "blank."))
     template = property(
         lambda self: _("Column name {value} in column {column_number} is not "
                        "valid for a DataStore header"))
