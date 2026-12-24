@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ckanext-canada 0.4.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 09:06-0500\n"
+"POT-Creation-Date: 2026-12-24 09:10-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2915,7 +2915,7 @@ msgid "Activity Stream"
 msgstr ""
 
 #: ckanext/canada/templates/organization/activity_stream.html:11
-#: ckanext/canada/templates/package/read_base.html:175
+#: ckanext/canada/templates/package/read_base.html:182
 msgid "Atom Feed"
 msgstr ""
 
@@ -3185,7 +3185,7 @@ msgstr ""
 #: ckanext/canada/templates/package/read_base.html:80
 #: ckanext/canada/templates/package/read_base.html:89
 #: ckanext/canada/templates/package/read_base.html:105
-#: ckanext/canada/templates/package/read_base.html:180
+#: ckanext/canada/templates/package/read_base.html:187
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:22
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:28
 #: ckanext/canada/templates/recombinant/snippets/display_card.html:34
@@ -3282,22 +3282,22 @@ msgid "Delivery Point:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:235
-#: ckanext/canada/templates/package/read_base.html:201
+#: ckanext/canada/templates/package/read_base.html:208
 msgid "City:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:238
-#: ckanext/canada/templates/package/read_base.html:204
+#: ckanext/canada/templates/package/read_base.html:211
 msgid "Administrative Area:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:241
-#: ckanext/canada/templates/package/read_base.html:203
+#: ckanext/canada/templates/package/read_base.html:210
 msgid "Postal Code:"
 msgstr ""
 
 #: ckanext/canada/templates/package/read.html:244
-#: ckanext/canada/templates/package/read_base.html:202
+#: ckanext/canada/templates/package/read_base.html:209
 msgid "Country:"
 msgstr ""
 
@@ -3394,43 +3394,47 @@ msgstr ""
 msgid "DCAT (XML)"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:167
+#: ckanext/canada/templates/package/read_base.html:163
+msgid "Croissant ML"
+msgstr ""
+
+#: ckanext/canada/templates/package/read_base.html:174
 msgid "FGP Metadata:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:169
+#: ckanext/canada/templates/package/read_base.html:176
 msgid "HNAP ISO:19115 Metadata Record"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:187
+#: ckanext/canada/templates/package/read_base.html:194
 msgid "Data Contact"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:187
+#: ckanext/canada/templates/package/read_base.html:194
 msgid "Distributor Contact"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:196
+#: ckanext/canada/templates/package/read_base.html:203
 msgid "Organization Name:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:197
+#: ckanext/canada/templates/package/read_base.html:204
 msgid "Telephone Number:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:198
+#: ckanext/canada/templates/package/read_base.html:205
 msgid "Email:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:199
+#: ckanext/canada/templates/package/read_base.html:206
 msgid "Contact Form:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:200
+#: ckanext/canada/templates/package/read_base.html:207
 msgid "Address:"
 msgstr ""
 
-#: ckanext/canada/templates/package/read_base.html:205
+#: ckanext/canada/templates/package/read_base.html:212
 msgid "Role:"
 msgstr ""
 
