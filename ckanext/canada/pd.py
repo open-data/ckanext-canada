@@ -206,7 +206,7 @@ def _update_records(records: List[Any],
     org = org_detail['name']
     orghash = hashlib.md5(org.encode('utf-8')).hexdigest()
 
-    def unique_id(r: List[Any]):
+    def unique_id(r: Dict[str, Any]):
         "return hash, friendly id, partial id"
         s = orghash
         f = org
